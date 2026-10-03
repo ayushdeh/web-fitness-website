@@ -1,5 +1,6 @@
 import { ImageResponse } from "next/og";
 
+import { resultLine } from "@/lib/coach";
 import { getSeason } from "@/lib/data";
 import { formatSteps } from "@/lib/format";
 import { identity, initialsOf } from "@/lib/identity";
@@ -31,12 +32,12 @@ export default async function Image() {
   const lead = leader && second ? leader.total - second.total : 0;
   const headline =
     league.phase === "finished"
-      ? `${leader?.participant.name ?? "Somebody"} takes the jackpot`
+      ? resultLine(league)
       : !leader || leader.total === 0
         ? "Nobody has walked yet"
         : `${leader.participant.name} leads by ${formatSteps(lead)}`;
   const dayLine = league.phase === "finished" ? "Season over" : `Day ${Math.max(1, league.dayNumber)} of ${league.totalDays}`;
-  const leftLine = league.phase === "finished" ? "Final result" : `${league.daysLeft} days left`;
+  const leftLine = league.phase === "finished" ? (league.final ? "Final result" : "Late syncs open") : `${league.daysLeft} days left`;
   const podium = [second, leader, third].filter((p): p is NonNullable<typeof p> => Boolean(p));
   const heights = new Map([[leader?.participant.id, 190], [second?.participant.id, 140], [third?.participant.id, 100]]);
 

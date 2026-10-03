@@ -101,7 +101,18 @@ export function coachFor(league: League, me: PlayerStats): Coaching {
     // Nobody has a step on the board yet: there is no gap to talk about.
     sentence = league.phase === "upcoming" ? "The season has not started. Stretch." : "Nobody is on the board yet. First steps in take the lead.";
   } else if (league.phase === "finished") {
-    sentence = me.rank === 1 ? "You did it. The jackpot is yours." : `Final position: #${me.rank}. ${formatSteps(me.gapToLeader)} short of the jackpot.`;
+    const level = league.leaders.includes(me.participant.id);
+    const shared = league.leaders.length > 1;
+    if (!league.final) {
+      // The buzzer has gone but late watch uploads are still allowed, so nothing is official yet.
+      sentence = level
+        ? `You ${shared ? "are level at the top" : "lead"} at the buzzer. Late syncs are still open, so it is not official yet.`
+        : `#${me.rank} at the buzzer, ${formatSteps(me.gapToLeader)} behind. Late syncs are still open.`;
+    } else if (level) {
+      sentence = shared ? "Level at the top. You split the jackpot." : "You did it. The jackpot is yours.";
+    } else {
+      sentence = `Final position: #${me.rank}. ${formatSteps(me.gapToLeader)} short of the jackpot.`;
+    }
   } else if (league.phase === "upcoming") {
     sentence = "The season has not started. Stretch.";
   } else if (me.rank === 1) {
@@ -132,13 +143,33 @@ export function coachFor(league: League, me: PlayerStats): Coaching {
 
 export type Mood = "smug" | "hype" | "panic" | "wink" | "sleepy" | "ko";
 
+/** "Rhea", or "Rhea and Kabir" when the top is tied (equal totals split the pot). */
+export function winnerNames(league: League): string {
+  const names = league.players.filter((p) => league.leaders.includes(p.participant.id)).map((p) => p.participant.name);
+  if (names.length <= 1) return names[0] ?? "Nobody";
+  return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
+}
+
+/** The headline for a finished season: provisional until the final sync deadline passes. */
+export function resultLine(league: League): string {
+  const winners = winnerNames(league);
+  if (!league.leaders.length) return "Nobody walked. The jackpot stays put.";
+  const shared = league.leaders.length > 1;
+  if (!league.final) return `${winners} ${shared ? "are level" : "leads"} at the buzzer`;
+  return shared ? `${winners} split the jackpot` : `${winners} takes the jackpot`;
+}
+
 /** What Paisa says in the hero. First matching condition wins. */
 export function paisaHeroLine(season: Season, viewerId: string | null): { mood: Mood; text: string } {
   const { league } = season;
   const leader = league.players[0];
   const second = league.players[1];
   if (!leader || leader.total === 0 || league.phase === "upcoming") return { mood: "sleepy", text: "Nobody has walked yet. I could get used to this." };
-  if (league.phase === "finished") return { mood: "ko", text: `${leader.participant.name} caught me. It was a good run.` };
+  if (league.phase === "finished") {
+    const winners = winnerNames(league);
+    if (!league.final) return { mood: "panic", text: `Buzzer has gone. ${winners} in front. Late syncs can still catch me.` };
+    return { mood: "ko", text: league.leaders.length > 1 ? `${winners} caught me together. Split me fairly.` : `${winners} caught me. It was a good run.` };
+  }
   const lead = second ? leader.total - second.total : leader.total;
   const closed = closedCount(league);
   const leaderChanged = closed >= 2 && leader.rankHistory[closed - 1] === 1 && leader.rankHistory[closed - 2] !== 1;

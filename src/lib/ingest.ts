@@ -1,4 +1,4 @@
-import { istDay } from "./dates";
+import { isDay, istDay } from "./dates";
 import type { Source, WorkoutType } from "./types";
 
 /**
@@ -59,7 +59,6 @@ export interface ParsedPayload {
 export class IngestError extends Error {}
 
 const MAX_POINTS = 6000;
-const SIMPLE_SOURCES: Source[] = ["apple-health", "health-connect", "google-health", "garmin", "manual"];
 
 type Json = Record<string, unknown>;
 
@@ -74,23 +73,46 @@ function num(value: unknown): number | null {
 
 const DAY_PREFIX = /^(\d{4})-(\d{2})-(\d{2})/;
 
+const HAS_ZONE = /(Z|[+-]\d{2}:?\d{2})\s*$/i;
+const HALF_DAY_MS = 12 * 3_600_000;
+
 /**
- * The calendar day a timestamp string names. A string that starts with a
- * date and carries its own offset ("2026-10-03 14:00:00 +0530") is read
- * literally, so a traveller's day stays their day. Anything else is placed in IST.
+ * Every day on this site is an IST calendar day, whatever the phone's own clock says.
+ *
+ * `dayOfTotal` files a whole-day total. Phones stamp those with the start of their own local
+ * day, so the total goes to the IST day that holds most of that local day (its noon). For a
+ * phone in India that is simply the date it says. A bare date ("2026-10-03") is taken as IST.
  */
-function localDay(text: string): string | null {
-  const literal = DAY_PREFIX.exec(text);
-  const hasOwnZone = /([+-]\d{2}:?\d{2})\s*$/.test(text);
-  if (literal && (hasOwnZone || text.length === 10)) return literal[0];
+function dayOfTotal(text: string): string | null {
+  const value = text.trim();
+  const literal = DAY_PREFIX.exec(value);
+  // Only real calendar days: "2026-10-45" has the right shape and must still be refused.
+  if (literal && !isDay(literal[0])) return null;
+  if (literal && (value.length === 10 || !HAS_ZONE.test(value))) return literal[0];
+  const ms = toMs(value);
+  if (ms === null) return null;
+  return istDay(/[T ]00:00(:00(\.0+)?)?\s*(Z|[+-])/i.test(value) ? ms + HALF_DAY_MS : ms);
+}
+
+/** The IST day an instant falls on: for hourly slices and workouts, whose exact time is known. */
+function dayOfInstant(text: string): string | null {
   const ms = toMs(text);
   return ms === null ? null : istDay(ms);
 }
 
-/** Epoch ms for ISO strings and for Health Auto Export's "yyyy-MM-dd HH:mm:ss Z". */
+/**
+ * Epoch ms for ISO strings and for Health Auto Export's "yyyy-MM-dd HH:mm:ss Z".
+ * A timestamp with no zone of its own is read as IST wall time, not as the server's.
+ */
 function toMs(text: string): number | null {
-  const spaced = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2}) ([+-]\d{2}):?(\d{2})$/.exec(text.trim());
-  const ms = Date.parse(spaced ? `${spaced[1]}T${spaced[2]}${spaced[3]}:${spaced[4]}` : text.trim());
+  const value = text.trim();
+  const literal = DAY_PREFIX.exec(value);
+  if (literal && !isDay(literal[0])) return null;
+  const spaced = /^(\d{4}-\d{2}-\d{2}) (\d{2}:\d{2}:\d{2}) ([+-]\d{2}):?(\d{2})$/.exec(value);
+  let iso = spaced ? `${spaced[1]}T${spaced[2]}${spaced[3]}:${spaced[4]}` : value;
+  if (literal && value.length === 10) iso = `${value}T00:00:00+05:30`;
+  else if (literal && !HAS_ZONE.test(value)) iso = `${value.replace(" ", "T")}+05:30`;
+  const ms = Date.parse(iso);
   return Number.isNaN(ms) ? null : ms;
 }
 
@@ -148,19 +170,24 @@ function parseHealthAutoExport(data: Json): ParsedPayload {
       const parsed = points
         .map((p) => {
           const date = String(p.date ?? "");
-          const day = localDay(date);
           const ms = toMs(date);
           const qty = num(p.qty);
-          return day && ms !== null && qty !== null ? { day, ms, qty, midnight: /[ T]00:00:00/.test(date), origin: p.source ? String(p.source).slice(0, 120) : null } : null;
+          // The phone's own date, used only to tell "one total per day" from "many slices per day".
+          const phoneDate = DAY_PREFIX.exec(date.trim())?.[0];
+          return phoneDate && ms !== null && qty !== null ? { date, phoneDate, ms, qty, midnight: /[ T]00:00:00/.test(date), origin: p.source ? String(p.source).slice(0, 120) : null } : null;
         })
         .filter((p) => p !== null);
-      const perDay = new Map<string, number>();
-      for (const p of parsed) perDay.set(p.day, (perDay.get(p.day) ?? 0) + 1);
-      const dailyTotals = parsed.every((p) => p.midnight && perDay.get(p.day) === 1);
-      if (dailyTotals) {
-        for (const p of parsed) out.days.push({ day: p.day, steps: Math.round(p.qty) });
-      } else {
-        for (const p of parsed) out.buckets.push({ startMs: p.ms, endMs: p.ms + 3_600_000, day: p.day, steps: Math.round(p.qty), origin: p.origin });
+      const perDate = new Map<string, number>();
+      for (const p of parsed) perDate.set(p.phoneDate, (perDate.get(p.phoneDate) ?? 0) + 1);
+      const dailyTotals = parsed.every((p) => p.midnight && perDate.get(p.phoneDate) === 1);
+      for (const p of parsed) {
+        if (dailyTotals) {
+          const day = dayOfTotal(p.date);
+          if (day) out.days.push({ day, steps: Math.round(p.qty) });
+        } else {
+          // An hour's exact instants are known, so it is filed under the IST day it started in.
+          out.buckets.push({ startMs: p.ms, endMs: p.ms + 3_600_000, day: istDay(p.ms), steps: Math.round(p.qty), origin: p.origin });
+        }
       }
       continue;
     }
@@ -170,7 +197,8 @@ function parseHealthAutoExport(data: Json): ParsedPayload {
     if (!field) continue;
     const sums = new Map<string, number>();
     for (const p of points) {
-      const day = localDay(String(p.date ?? ""));
+      const date = String(p.date ?? "");
+      const day = /[ T]00:00:00/.test(date) ? dayOfTotal(date) : dayOfInstant(date);
       const qty = num(p.qty);
       if (day && qty !== null) sums.set(day, (sums.get(day) ?? 0) + qty);
     }
@@ -192,7 +220,7 @@ function parseHealthAutoExport(data: Json): ParsedPayload {
   for (const w of workouts) {
     const start = String(w.start ?? "");
     const startMs = toMs(start);
-    const day = localDay(start);
+    const day = dayOfInstant(start);
     const seconds = num(w.duration) ?? (toMs(String(w.end ?? "")) !== null && startMs !== null ? (toMs(String(w.end))! - startMs) / 1000 : null);
     if (startMs === null || !day || seconds === null || seconds <= 0) continue;
     const name = String(w.name ?? "Workout").slice(0, 80);
@@ -280,7 +308,7 @@ function parseShortcut(body: Json): ParsedPayload {
   const totals = new Map<string, number>();
   values.forEach((value, i) => {
     const steps = num(value);
-    const day = localDay(dates[i]);
+    const day = dayOfTotal(dates[i]);
     if (steps === null || !day) {
       out.notes.push(`Skipped line ${i + 1}: could not read "${dates[i]}" / "${value}".`);
       return;
@@ -288,17 +316,24 @@ function parseShortcut(body: Json): ParsedPayload {
     // "Group by Day" yields one line per day; summing keeps an hourly grouping correct too.
     totals.set(day, (totals.get(day) ?? 0) + steps);
   });
-  for (const [day, steps] of totals) out.days.push({ day, steps: Math.round(steps) });
+  // "In the last N days" is a rolling window in Shortcuts, so the oldest day it returns can be
+  // only part of a day. With several days in hand, leave that first one out.
+  const ordered = [...totals.entries()].sort(([a], [b]) => a.localeCompare(b));
+  if (ordered.length > 1) {
+    const [partial] = ordered.shift()!;
+    out.notes.push(`Left out ${partial}: the first day of a rolling window may be incomplete.`);
+  }
+  for (const [day, steps] of ordered) out.days.push({ day, steps: Math.round(steps) });
   return out;
 }
 
 function parseSimple(body: Json): ParsedPayload {
-  const requested = String(body.source ?? "");
-  const source = (SIMPLE_SOURCES as string[]).includes(requested) ? (requested as Source) : "manual";
-  const out: ParsedPayload = { format: "simple", source, days: [], buckets: [], extras: [], workouts: [], notes: [] };
+  // A hand-built post is a typed-in number as far as trust goes, whatever it calls itself:
+  // it is always stored as "manual" and always lands in the public ledger.
+  const out: ParsedPayload = { format: "simple", source: "manual", days: [], buckets: [], extras: [], workouts: [], notes: [] };
   const rows = Array.isArray(body.days) ? body.days.filter(isObject) : [body];
   for (const row of rows.slice(0, 200)) {
-    const day = localDay(String(row.date ?? row.day ?? ""));
+    const day = dayOfTotal(String(row.date ?? row.day ?? ""));
     const steps = num(row.steps);
     if (!day || steps === null) continue;
     out.days.push({
@@ -322,7 +357,7 @@ function parseSimple(body: Json): ParsedPayload {
       type: (["run", "walk", "hike", "ride", "strength", "yoga", "swim", "sport", "other"] as string[]).includes(type) ? (type as WorkoutType) : workoutType(`${type} ${name}`),
       name,
       startedAt: new Date(startMs).toISOString(),
-      day: localDay(start) ?? istDay(startMs),
+      day: istDay(startMs),
       durationMin: Math.round(minutes),
       distanceKm: num(w.distanceKm),
       elevationM: num(w.elevationM),

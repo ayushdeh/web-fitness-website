@@ -8,7 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "tsx --import ./tests/preload.mjs --test tests/league.test.ts tests/ingest.test.ts tests/store.test.ts tests/google.test.ts"
+    "test": "tsx --import ./tests/preload.mjs --test tests/league.test.ts tests/ingest.test.ts tests/slices.test.ts tests/store.test.ts tests/google.test.ts"
   },
   "dependencies": {
     "@neondatabase/serverless": "^1.2.0",

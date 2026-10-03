@@ -4,7 +4,8 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 
 import { COMPETITION } from "@/lib/config";
-import { inCompetition, isDay, istDay, istDayStartMs } from "@/lib/dates";
+import { getViewerId } from "@/lib/data";
+import { inCompetition, isDay, istDay, istDayStartMs, oldestOpenDay } from "@/lib/dates";
 import { DEMO_PARTICIPANTS } from "@/lib/demo";
 import { googleConfigured, syncAllGoogle } from "@/lib/google-health";
 import { workoutType } from "@/lib/ingest";
@@ -16,10 +17,10 @@ import {
   signInParticipant,
   signOut,
   signOutAdmin,
-  viewerId,
 } from "@/lib/session";
 import { siteOrigin } from "@/lib/site";
 import {
+  booksClosed,
   createParticipant,
   hasDatabase,
   removeConnection,
@@ -51,6 +52,7 @@ const SKIP_REASONS: Record<string, string> = {
   invalid: `steps must be between 0 and ${COMPETITION.maxStepsPerDay.toLocaleString("en-IN")}`,
   closed: "the final sync deadline has passed",
   empty: "an empty count cannot replace a real one",
+  lower: "a phone cannot lower a finished day; ask the organiser for a correction",
 };
 
 function text(form: FormData, name: string): string {
@@ -65,7 +67,7 @@ function refreshEverything() {
 
 export async function logStepsAction(_previous: ActionState | null, form: FormData): Promise<ActionState> {
   if (!hasDatabase()) return SAMPLE_MODE;
-  const participantId = await viewerId();
+  const participantId = await getViewerId();
   if (!participantId) return { ok: false, message: "Open your personal join link first so we know who you are." };
   const day = text(form, "day");
   const steps = Number(text(form, "steps").replace(/[,\s]/g, ""));
@@ -87,14 +89,18 @@ export async function logStepsAction(_previous: ActionState | null, form: FormDa
 
 export async function logWorkoutAction(_previous: ActionState | null, form: FormData): Promise<ActionState> {
   if (!hasDatabase()) return SAMPLE_MODE;
-  const participantId = await viewerId();
+  const participantId = await getViewerId();
   if (!participantId) return { ok: false, message: "Open your personal join link first so we know who you are." };
   const day = text(form, "day");
   const name = text(form, "name").slice(0, 80);
   const minutes = Number(text(form, "minutes"));
   const km = text(form, "km") ? Number(text(form, "km")) : null;
   const kind = text(form, "type");
-  if (!isDay(day) || !inCompetition(day) || day > istDay(Date.now())) return { ok: false, message: "Pick a day inside the competition, not in the future." };
+  // Workouts follow the same clock as steps: the organiser reads them as evidence for big days.
+  if (booksClosed()) return { ok: false, message: "The books are closed. The workout log is closed too." };
+  const today = istDay(Date.now());
+  if (!isDay(day) || !inCompetition(day) || day > today) return { ok: false, message: "Pick a day inside the competition, not in the future." };
+  if (day < oldestOpenDay(today)) return { ok: false, message: `That day is locked. Workouts can be added for ${COMPETITION.lockAfterDays} days after they happen.` };
   if (!Number.isFinite(minutes) || minutes <= 0 || minutes > 600) return { ok: false, message: "Duration should be between 1 and 600 minutes." };
   if (km !== null && (!Number.isFinite(km) || km < 0 || km > 300)) return { ok: false, message: "Distance looks off." };
 
@@ -122,7 +128,7 @@ export async function logWorkoutAction(_previous: ActionState | null, form: Form
 
 export async function updateProfileAction(_previous: ActionState | null, form: FormData): Promise<ActionState> {
   if (!hasDatabase()) return SAMPLE_MODE;
-  const participantId = await viewerId();
+  const participantId = await getViewerId();
   if (!participantId) return { ok: false, message: "Open your personal join link first." };
   await updateParticipant(participantId, {
     tagline: form.has("tagline") ? text(form, "tagline").slice(0, 80) : undefined,
@@ -133,7 +139,7 @@ export async function updateProfileAction(_previous: ActionState | null, form: F
 }
 
 export async function disconnectGoogleAction(): Promise<void> {
-  const participantId = await viewerId();
+  const participantId = await getViewerId();
   if (!hasDatabase() || !participantId) return;
   await removeConnection(participantId, "google-health");
   refreshEverything();

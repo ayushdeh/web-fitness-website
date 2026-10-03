@@ -9,17 +9,34 @@ test("simple JSON: one day or many", () => {
   assert.equal(one.source, "manual");
   assert.deepEqual(one.days.map((d) => [d.day, d.steps]), [["2026-10-03", 12345]]);
 
-  const many = parsePayload({ source: "garmin", days: [{ date: "2026-10-02", steps: 9000, distanceKm: 6.8 }, { date: "2026-10-03", steps: 4000 }] });
-  assert.equal(many.source, "garmin");
+  const many = parsePayload({ days: [{ date: "2026-10-02", steps: 9000, distanceKm: 6.8 }, { date: "2026-10-03", steps: 4000 }] });
   assert.equal(many.days.length, 2);
   assert.equal(many.days[0].distanceKm, 6.8);
 });
 
+test("a hand-built post cannot pass itself off as a device", () => {
+  // Whatever it claims, it is stored as "manual" and therefore lands in the public ledger.
+  const claimed = parsePayload({ date: "2026-10-03", steps: 34000, source: "google-health" });
+  assert.equal(claimed.source, "manual");
+});
+
+test("dates that are not real calendar days are refused", () => {
+  const parsed = parsePayload({ days: [{ date: "2026-10-45", steps: 90000 }, { date: "2026-11-00", steps: 90000 }, { date: "2026-10-03", steps: 5000 }] });
+  assert.deepEqual(parsed.days.map((d) => d.day), ["2026-10-03"]);
+  const shortcut = parsePayload({ values: "100", dates: "2026-02-31T00:00:00+05:30" });
+  assert.equal(shortcut.days.length, 0);
+});
+
 test("the iOS Shortcut: newline-joined values and dates", () => {
-  const parsed = parsePayload({ values: "8421\n10233.0", dates: "2026-10-02T00:00:00+05:30\n2026-10-03T00:00:00+05:30" });
+  const parsed = parsePayload({ values: "212\n8421\n10233.0", dates: "2026-10-01T00:00:00+05:30\n2026-10-02T00:00:00+05:30\n2026-10-03T00:00:00+05:30" });
   assert.equal(parsed.format, "shortcut");
   assert.equal(parsed.source, "apple-health");
+  // "In the last N days" is a rolling window, so the oldest day may be a fragment: it is left out.
   assert.deepEqual(parsed.days, [{ day: "2026-10-02", steps: 8421 }, { day: "2026-10-03", steps: 10233 }]);
+  assert.match(parsed.notes.join(" "), /Left out 2026-10-01/);
+
+  // A single day (a "today only" shortcut) is kept as it is.
+  assert.deepEqual(parsePayload({ values: "5000", dates: "2026-10-03T00:00:00+05:30" }).days, [{ day: "2026-10-03", steps: 5000 }]);
   assert.throws(() => parsePayload({ values: "1\n2", dates: "2026-10-03" }), IngestError);
 });
 
@@ -53,9 +70,23 @@ test("Health Auto Export: one point per day at midnight means daily totals", () 
   assert.equal(parsed.buckets.length, 0);
   assert.deepEqual(parsed.days.map((d) => [d.day, d.steps]), [["2026-10-02", 11022], ["2026-10-03", 5310]]);
 
-  // Someone travelling: the day is the one their phone says it is.
-  const abroad = parsePayload({ data: { metrics: [{ name: "step_count", data: [{ qty: 7000, date: "2026-10-03 00:00:00 -0800" }] }] } });
-  assert.equal(abroad.days[0].day, "2026-10-03");
+});
+
+test("every day is an IST day, wherever the phone is", () => {
+  // A whole-day total goes to the IST day that holds most of the phone's local day.
+  // Dubai's 3 Oct is almost entirely India's 3 Oct; California's 3 Oct is mostly India's 4 Oct.
+  const dubai = parsePayload({ data: { metrics: [{ name: "step_count", data: [{ qty: 7000, date: "2026-10-03 00:00:00 +0400" }] }] } });
+  assert.equal(dubai.days[0].day, "2026-10-03");
+  const california = parsePayload({ data: { metrics: [{ name: "step_count", data: [{ qty: 7000, date: "2026-10-03 00:00:00 -0800" }] }] } });
+  assert.equal(california.days[0].day, "2026-10-04");
+
+  // An hour's instants are known exactly. 7pm in California on 31 Dec is 8:30am on 1 Jan in India: after the buzzer.
+  const late = parsePayload({ data: { metrics: [{ name: "step_count", data: [{ qty: 3000, date: "2026-12-31 19:00:00 -0800" }, { qty: 4000, date: "2026-12-31 20:00:00 -0800" }] }] } });
+  assert.deepEqual(late.buckets.map((b) => b.day), ["2027-01-01", "2027-01-01"]);
+
+  // A timestamp with no zone of its own is IST wall time, not the server's.
+  const bare = parsePayload({ date: "2026-10-03T21:00:00", steps: 9000 });
+  assert.equal(bare.days[0].day, "2026-10-03");
 });
 
 test("HC Webhook: records are bucketed into IST days and typed-in records are dropped", () => {

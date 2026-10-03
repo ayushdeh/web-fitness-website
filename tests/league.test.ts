@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { COMPETITION } from "../src/lib/config";
-import { coachFor } from "../src/lib/coach";
+import { coachFor, resultLine } from "../src/lib/coach";
 import { TOTAL_DAYS, TOTAL_WEEKS, eachDay, istDayStartMs, oldestOpenDay, weekNumber, weekRange } from "../src/lib/dates";
 import { demoDataset } from "../src/lib/demo";
 import { BADGES, buildSeason, levelForXp, xpForLevel } from "../src/lib/game";
@@ -105,12 +105,35 @@ test("gaps, streaks, crowns and today's partial day", () => {
 test("a tie keeps a stable order and the finished season has one winner", () => {
   const tied = buildLeague(fixture({ zed: [10_000], amy: [10_000] }, "2026-10-02T06:00:00Z"));
   assert.deepEqual(tied.players.map((p) => p.participant.id), ["amy", "zed"]);
+  assert.deepEqual(tied.leaders, ["amy", "zed"], "both are level at the top, whatever order the table lists them in");
 
   const done = buildLeague(demoDataset(at("2027-01-05T00:00:00Z")));
   assert.equal(done.phase, "finished");
   assert.equal(done.players[0].winChance, 1);
   assert.equal(done.players.slice(1).every((p) => p.winChance === 0), true);
   assert.equal(done.players[0].today, 0);
+});
+
+test("equal totals split the pot, and nothing is official until the late-sync deadline", () => {
+  const everyDay = Array.from({ length: 92 }, () => 10_000);
+  const steps = { asha: everyDay, bela: everyDay, chitra: everyDay.map(() => 9_000) };
+
+  // 1 Jan, 00:05 IST: the buzzer has gone, late syncs are still open.
+  const buzzer = buildLeague(fixture(steps, "2026-12-31T18:35:00Z"));
+  assert.equal(buzzer.phase, "finished");
+  assert.equal(buzzer.final, false);
+  assert.deepEqual(buzzer.leaders, ["asha", "bela"]);
+  assert.match(resultLine(buzzer), /Asha and Bela are level at the buzzer/);
+  assert.match(coachFor(buzzer, buzzer.players[1]).sentence, /level at the top at the buzzer.*not official yet/);
+
+  // 4 Jan: the books are closed.
+  const closed = buildLeague(fixture(steps, "2027-01-04T00:00:00Z"));
+  assert.equal(closed.final, true);
+  assert.equal(resultLine(closed), "Asha and Bela split the jackpot");
+  assert.deepEqual(closed.players.map((p) => p.winChance), [0.5, 0.5, 0]);
+  // Bela is listed second but is not "short of the jackpot".
+  assert.equal(coachFor(closed, closed.players[1]).sentence, "Level at the top. You split the jackpot.");
+  assert.match(coachFor(closed, closed.players[2]).sentence, /Final position: #3/);
 });
 
 test("an empty league (database connected, nobody added yet) still builds", () => {

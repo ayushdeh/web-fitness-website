@@ -28,7 +28,7 @@ runs the checks on the parts that decide money: ranking, the lock window, the au
    | Variable | What it is |
    |---|---|
    | `ADMIN_SECRET` | Your organiser password for `/admin`. 20+ random characters. It also signs login cookies and encrypts tokens, so do not change it mid-season. |
-   | `CRON_SECRET` | Any random string. Vercel Cron sends it to `/api/cron/sync` once a day. |
+   | `CRON_SECRET` | Any random string. Vercel Cron sends it to `/api/cron/sync` twice a night (23:15 and 01:00 IST) to pull Google Health. |
    | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional. Only if you use the Google Health route below. |
 
 4. Redeploy. The tables are created on the first request.
@@ -38,15 +38,15 @@ runs the checks on the parts that decide money: ranking, the lock window, the au
 
 ## Getting steps in
 
-There is no single API that covers everyone, so the site accepts steps four ways. All of them end up in the same table, and every player declares **one** source for the season.
+There is no single API that covers everyone, so the site accepts steps five ways. All of them end up in the same table, and every player declares **one** source for the season.
 
 | Route | Who it suits | How it works | Trust |
 |---|---|---|---|
-| **Google Health API** | Android, Fitbit, Pixel Watch. Possibly iPhone and Garmin too (see below). | The player taps "Connect Google Health" once; the server pulls daily totals from Google. Nothing is posted from the phone. | Highest: players never hold a key that can post numbers. |
-| **Health Auto Export** (iPhone app) | iPhone and Apple Watch; Garmin via Apple Health. | The app posts hourly step buckets to `/api/ingest` with the player's key. One-tap set-up links are on the Log page. Automations need the app's Premium tier (about ₹199 a month or ₹699 a year). | Medium: the phone posts the numbers. |
-| **iOS Shortcut** | iPhone, free. | A Shortcut reads the last few days from Health and posts them. More set-up per person. | Medium. |
-| **HC Webhook** (Android app) | Android without Google Health. | Reads Health Connect and posts raw step records. Only looks back 48 hours per sync. | Medium. |
-| **Typed in** | Anyone, any time. | The Log page's number pad. Marked "manual" and listed in the public ledger. | Lowest: back it with a screenshot. |
+| **Google Health API** | Android, Fitbit, Pixel Watch. Possibly iPhone and Garmin too (see below). | The player taps "Connect Google Health" once; the server pulls daily totals from Google, twice a night and (at most every 45 minutes) whenever someone opens the site. Nothing is posted from the phone. | Highest: players never hold a key that can post numbers. |
+| **Health Auto Export** (iPhone app) | iPhone and Apple Watch; Garmin via Apple Health. | The app posts hourly step counts to `/api/ingest` with the player's key. One-tap set-up links are on the Log page. Automations need the app's Premium tier (about ₹199 a month or ₹699 a year). The set-up exports Step Count only, so workouts are logged by hand. | Medium: the phone posts the numbers. |
+| **iOS Shortcut** | iPhone, free. | A Shortcut reads the last 4 days from Health and posts a total per day. The site leaves out the first of those days, because it is only part of a day. More set-up per person. | Medium. |
+| **HC Webhook** (Android app) | Android without Google Health. | Reads Health Connect and, on its default "Daily" setting, posts each day's running total. Only looks back 48 hours per sync, so it has to run at least every other day. | Medium. |
+| **Typed in** | Anyone, any time. | The Log page's number pad. Marked "manual" and listed in the public ledger. Anything a home-made script posts in the plain `{day, steps}` format is marked the same way. | Lowest: back it with a screenshot. |
 
 Things worth knowing before you tell friends what to install:
 
@@ -58,11 +58,14 @@ Things worth knowing before you tell friends what to install:
 
 ### What keeps it honest
 
-- Days lock 3 days after they end; after that only the organiser can change them (`/admin`), with a reason.
+- Days lock 3 days after they end; after that only the organiser can change them (`/admin`), with a reason. The one exception is the set-up period: nothing locks until the end of 11 Oct, so everyone can connect a phone and backfill from 1 Oct (`onboardingEnds` in `src/lib/config.ts`).
+- A phone can add late steps to a finished day but cannot lower it. Lowering a finished day needs the organiser.
+- Days are filed on India time, wherever the phone is. A player who travels may see steps land on the neighbouring day; the total is unaffected.
 - Every change to a past day is recorded and shown in the public ledger on the Log page.
 - A day of 35,000 steps or more is flagged for proof. So is any hour above 12,000.
-- Manually typed entries inside Health Connect are dropped when the app reports them.
-- The organiser can mark days as verified after checking a screenshot. Do that weekly for everyone, and fully for the top three before paying out.
+- Steps typed by hand into Apple Health or Health Connect are against the rules, but the site can only drop them when the phone app labels them, and most of these routes send plain totals with no label. The screenshot check is what catches them.
+- The organiser can mark finished days as verified after checking a screenshot. Do that weekly for everyone, and fully for the top three before paying out.
+- Equal totals at the top split the pot. The result is not official until the final sync deadline has passed.
 - Final sync deadline: 3 Jan 2027, 23:59 IST.
 
 None of this stops a determined cheat with a phone shaker. The rules page says what happens then.

@@ -161,7 +161,9 @@ export function Sources({ origin, secret, signedIn, device, demo, googleReady, c
             </p>
           )}
 
-          <p className="caption">Open the Google Health app once a day so it uploads. The server collects once a night, so today&apos;s count shows up after midnight.</p>
+          <p className="caption">
+            Open the Google Health app once a day so it uploads. The server re-reads your account whenever somebody opens this site (at most every <N>45</N> minutes) and twice a night, so opening the site is how you fetch your latest count.
+          </p>
         </SourceCard>
       ),
     },
@@ -229,12 +231,15 @@ export function Sources({ origin, secret, signedIn, device, demo, googleReady, c
           chips={<span className="chip">Free</span>}
         >
           <p>
-            A Shortcut reads the last <N>3</N> days of steps from Apple Health and posts the daily totals with your key.
+            A Shortcut reads the last few days of steps from Apple Health and posts the daily totals with your key.
           </p>
           <Steps
             items={[
               <>
-                In the Shortcuts app, make a new shortcut and add <Ui>Find Health Samples</Ui>: Type is Steps, Start Date is in the last <N>3</N> days, Group by Day, sorted by Start Date.
+                In the Shortcuts app, make a new shortcut and add <Ui>Find Health Samples</Ui>: Type is Steps, Start Date is in the last <N>4</N> days, Group by Day, sorted by Start Date (oldest first).
+                <span className="caption mt-1 block">
+                  Shortcuts counts &quot;the last <N>4</N> days&quot; from this exact time, so the oldest day it returns is only part of a day. The site leaves that first day out and keeps the full days after it.
+                </span>
               </>,
               <>Build two text lists from the result, one line per day: the values, and the start dates formatted as ISO 8601.</>,
               <>
@@ -248,6 +253,7 @@ export function Sources({ origin, secret, signedIn, device, demo, googleReady, c
               </>,
               <>Run it once by hand to allow Health access.</>,
               whatsAppAutomation(<Ui>run this shortcut</Ui>),
+              <>The next day, compare yesterday&apos;s number on this site with the Health app. If you wear an Apple Watch as well, they must match; if the site shows more, tell the organiser.</>,
             ]}
           />
         </SourceCard>
@@ -280,7 +286,11 @@ export function Sources({ origin, secret, signedIn, device, demo, googleReady, c
               <>
                 Choose the data type Steps (and Exercise), and an interval of <N>30</N> to <N>60</N> minutes.
               </>,
+              <>
+                Leave Steps on its default <Ui>Daily</Ui> resolution. That sends Health Connect&apos;s own day total, which already removes double counting between your phone and your watch.
+              </>,
               <>Exempt the app from battery optimisation, or Android will stop it running.</>,
+              <>The next day, compare yesterday&apos;s number on this site with your watch or phone app.</>,
             ]}
           />
           <HeadsUp>

@@ -81,9 +81,11 @@ export function Scorebug({ season, viewerId }: { season: Season; viewerId: strin
             {league.phase === "live" ? (
               <Countdown to={competitionEndMs()} serverNow={league.nowMs} variant="text" sprint={season.sprint} className="num-md" />
             ) : (
-              <div className="num num-md">{league.phase === "finished" ? "Final" : `${league.totalDays}d`}</div>
+              <div className="num num-md">{league.phase === "finished" ? (league.final ? "Final" : "Buzzer") : `${league.totalDays}d`}</div>
             )}
-            <div className={`label whitespace-nowrap !text-[10px] ${season.sprint ? "" : "text-text-2"}`}>{league.phase === "finished" ? "Season over" : `Left · day ${Math.max(1, league.dayNumber)}/${league.totalDays}`}</div>
+            <div className={`label whitespace-nowrap !text-[10px] ${season.sprint ? "" : "text-text-2"}`}>
+              {league.phase === "finished" ? (league.final ? "Season over" : "Late syncs open") : `Left · day ${Math.max(1, league.dayNumber)}/${league.totalDays}`}
+            </div>
           </div>
         </div>
         <div className={cell}>

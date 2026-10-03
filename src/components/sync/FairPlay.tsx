@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 
 import { IconCoin } from "@/components/kit/ui";
 import { COMPETITION } from "@/lib/config";
+import { formatDay } from "@/lib/dates";
 import { formatSteps } from "@/lib/format";
 
 import { finalDeadlineLabel } from "./lib";
@@ -18,7 +19,7 @@ export function FairPlay() {
       icon: Lock,
       text: (
         <>
-          A day locks <N>{COMPETITION.lockAfterDays}</N> days after it ends. After that only the organiser can change it.
+          A day locks <N>{COMPETITION.lockAfterDays}</N> days after it ends (nothing locks before the end of <N>{formatDay(COMPETITION.onboardingEnds)}</N>, while everyone sets up). After that only the organiser can change it. A phone can add late steps to a finished day but never lower it.
         </>
       ),
     },

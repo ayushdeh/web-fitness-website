@@ -4,7 +4,7 @@ import { Paisa } from "@/components/kit/Paisa";
 import { StickerAvatar } from "@/components/kit/StickerAvatar";
 import { SpeechBubble } from "@/components/kit/ui";
 import { WinterScreen } from "@/components/kit/WinterScreen";
-import { paisaHeroLine } from "@/lib/coach";
+import { paisaHeroLine, resultLine } from "@/lib/coach";
 import { COMPETITION } from "@/lib/config";
 import { competitionEndMs, competitionStartMs, formatDay } from "@/lib/dates";
 import { formatInr, formatSteps, plural } from "@/lib/format";
@@ -72,7 +72,8 @@ export function JackpotMarquee({ season, viewerId, introSeen }: JackpotMarqueePr
 
   const seasonChip =
     phase === "upcoming" ? `Season 1 · starts ${formatDay(COMPETITION.startDate)}` : phase === "finished" ? `Season 1 · all ${league.totalDays} days done` : `Season 1 · Day ${league.dayNumber} of ${league.totalDays}`;
-  const jackpotChip = phase === "finished" && hasLeader ? `Jackpot · ${leader.participant.name} takes it all` : "Jackpot · winner takes all";
+  // Provisional until the late-sync deadline passes; equal totals at the top split the pot.
+  const jackpotChip = phase === "finished" && hasLeader ? `Jackpot · ${resultLine(league)}` : "Jackpot · winner takes all";
   const countdown = phase === "live" ? { to: competitionEndMs(), label: "to the buzzer" } : phase === "upcoming" ? { to: competitionStartMs(), label: "to the first step" } : null;
   const podium = league.players.slice(0, 3).filter((p) => p.total > 0);
 

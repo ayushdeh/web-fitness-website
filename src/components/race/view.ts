@@ -24,7 +24,11 @@ function projectedTotal(league: League, player: PlayerStats): number {
 function passLine(league: League, player: PlayerStats, byId: Map<string, PlayerStats>, isViewer: boolean): string {
   if (league.phase === "upcoming") return "The season has not started. Stretch.";
   if (league.phase === "finished") {
-    if (player.rank === 1) return isViewer ? "Finished first. The jackpot is yours." : "Finished first. The jackpot is theirs.";
+    // Equal totals at the top share the pot, and nothing is official until the late-sync deadline passes.
+    const level = league.leaders.includes(player.participant.id);
+    const shared = league.leaders.length > 1;
+    if (!league.final) return level ? `${shared ? "Level at the top" : "In front"} at the buzzer. Late syncs are still open.` : `#${player.rank} at the buzzer, ${formatSteps(player.gapToLeader)} behind. Late syncs are still open.`;
+    if (level) return shared ? "Finished level at the top. The jackpot is split." : isViewer ? "Finished first. The jackpot is yours." : "Finished first. The jackpot is theirs.";
     return `Finished #${player.rank}, ${formatSteps(player.gapToLeader)} short of the jackpot.`;
   }
   if (league.groupTotal === 0) return "Nobody has logged a step yet. The track is wide open.";

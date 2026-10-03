@@ -140,7 +140,10 @@ export function Console({ season, entries, changes, suspects, connections, setup
           steps: entry?.steps ?? 0,
           verified: entry?.verified ?? false,
           source: entry ? SOURCE_LABEL[entry.source] : null,
-          workouts: p.workouts.filter((w) => w.day === day).map((w) => `${formatMinutes(w.durationMin)} ${WORKOUT_LABEL[w.type].toLowerCase()}`),
+          // A workout the player typed in themselves is not evidence for anything: say so next to it.
+          workouts: p.workouts
+            .filter((w) => w.day === day)
+            .map((w) => `${formatMinutes(w.durationMin)} ${WORKOUT_LABEL[w.type].toLowerCase()}${w.source === "manual" ? " (typed in by the player, not proof)" : " (recorded by their device)"}`),
         };
       }),
     )

@@ -8,8 +8,8 @@ import { COMPETITION } from "./config";
 import { inCompetition, isDay, istClock, istDayStartMs } from "./dates";
 import { demoDataset } from "./demo";
 import { buildSeason, type Season } from "./game";
-import { DEMO_DAY_COOKIE, viewerId } from "./session";
-import { hasDatabase, loadDataset } from "./store";
+import { DEMO_DAY_COOKIE, readPlayerSession, SAMPLE_TAG } from "./session";
+import { hasDatabase, loadDataset, sessionTagFor } from "./store";
 import type { Dataset } from "./types";
 
 /**
@@ -43,8 +43,19 @@ export const getDataset = cache(async (): Promise<Dataset> => {
 /** Standings plus the whole for-fun layer, computed once per request. */
 export const getSeason = cache(async (): Promise<Season> => buildSeason(await getDataset()));
 
-/** The signed-in participant's id, if their cookie matches someone in the league. */
+/**
+ * The signed-in participant's id, or null for a spectator. This is the one
+ * place identity is decided: the cookie's signature must be good AND it must
+ * have been issued for the player's current key, so a rotated or removed
+ * player's old browsers are signed out.
+ */
 export const getViewerId = cache(async (): Promise<string | null> => {
-  const [id, dataset] = await Promise.all([viewerId(), getDataset()]);
-  return id && dataset.participants.some((p) => p.id === id) ? id : null;
+  const session = await readPlayerSession();
+  if (!session) return null;
+  if (hasDatabase()) {
+    const current = await sessionTagFor(session.id);
+    return current !== null && current === session.tag ? session.id : null;
+  }
+  const dataset = await getDataset();
+  return session.tag === SAMPLE_TAG && dataset.participants.some((p) => p.id === session.id) ? session.id : null;
 });

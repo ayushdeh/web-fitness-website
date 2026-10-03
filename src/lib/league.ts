@@ -117,6 +117,17 @@ export interface League {
   dailyGoal: number;
   /** Sorted by rank. */
   players: PlayerStats[];
+  /**
+   * Ids of everyone level on total steps at the top. Normally one. More than one is a tie:
+   * equal totals split the pot, even though the table has to list them in some order.
+   * Empty until somebody has a step.
+   */
+  leaders: string[];
+  /**
+   * True once the final sync deadline has passed. Between the buzzer on 31 Dec and that
+   * moment the season is "finished" but late watch uploads can still change the result.
+   */
+  final: boolean;
   groupTotal: number;
   groupToday: number;
   dayWinners: DayWinner[];
@@ -218,12 +229,14 @@ export function buildLeague(dataset: Dataset): League {
   const totals = new Map(ids.map((id) => [id, sum(daily.get(id)!)]));
   const order = rankOrder(ids, totals, names);
   const leaderTotal = order.length ? totals.get(order[0])! : 0;
+  const leaders = leaderTotal > 0 ? order.filter((id) => totals.get(id) === leaderTotal) : [];
 
   // Win chance: simulate the remaining days from each player's recent mean and spread.
   const winChance = new Map<string, number>(ids.map((id) => [id, 0]));
   if (order.length) {
     if (phase === "finished" || (daysLeft === 0 && clock.dayFraction > 0.999)) {
-      winChance.set(order[0], 1);
+      // Whoever is level at the top shares it.
+      for (const id of leaders) winChance.set(id, 1 / leaders.length);
     } else {
       const form = ids.map((id) => {
         const finished = daily.get(id)!.slice(0, finishedCount).slice(-21);
@@ -375,6 +388,8 @@ export function buildLeague(dataset: Dataset): League {
     buyInInr: COMPETITION.buyInInr,
     dailyGoal: COMPETITION.dailyGoal,
     players,
+    leaders,
+    final: nowMs > Date.parse(COMPETITION.finalSyncDeadline),
     groupTotal: sum(players.map((p) => p.total)),
     groupToday: sum(players.map((p) => p.today)),
     dayWinners,

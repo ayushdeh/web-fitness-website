@@ -4,7 +4,7 @@ import { COMPETITION } from "./config";
 import { addDays, istDay } from "./dates";
 import { workoutType, type ParsedWorkout } from "./ingest";
 import { seal, unseal } from "./secrets";
-import { getConnection, listConnections, markSynced, saveConnection, writeDays, writeWorkouts, type DayInput } from "./store";
+import { claimStaleConnections, getConnection, listConnections, markSynced, saveConnection, writeDays, writeWorkouts, type DayInput } from "./store";
 
 /**
  * Google Health API (the successor to the Fitbit Web API): the server pulls
@@ -218,12 +218,9 @@ export async function syncGoogle(participantId: string, options: { full?: boolea
 /** Syncs every connected participant, one at a time (Google's limit is per user, so this is gentle). */
 export async function syncAllGoogle(options: { full?: boolean; staleMinutes?: number } = {}): Promise<SyncOutcome[]> {
   if (!googleConfigured()) return [];
-  const connections = await listConnections("google-health");
-  const cutoff = options.staleMinutes ? Date.now() - options.staleMinutes * 60_000 : Infinity;
+  // The page-view top-up claims stale connections atomically, so a burst of visits starts one pass, not many.
+  const connections = options.staleMinutes ? await claimStaleConnections("google-health", options.staleMinutes) : await listConnections("google-health");
   const outcomes: SyncOutcome[] = [];
-  for (const connection of connections) {
-    if (connection.lastSyncAt && new Date(connection.lastSyncAt).getTime() > cutoff) continue;
-    outcomes.push(await syncGoogle(connection.participantId, options));
-  }
+  for (const connection of connections) outcomes.push(await syncGoogle(connection.participantId, options));
   return outcomes;
 }

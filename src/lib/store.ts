@@ -4,7 +4,8 @@ import { createHash, randomBytes } from "node:crypto";
 import { neon, type NeonQueryFunction } from "@neondatabase/serverless";
 
 import { COMPETITION } from "./config";
-import { inCompetition, istDay, oldestOpenDay } from "./dates";
+import { addDays, inCompetition, isDay, istDay, oldestOpenDay } from "./dates";
+import { reconcile, settle, type Slice } from "./slices";
 import type { Dataset, DayEntry, Participant, Source, Workout, WorkoutType } from "./types";
 
 /**
@@ -102,6 +103,7 @@ export function ensureSchema(): Promise<void> {
             last_error text,
             primary key (participant_id, provider)
           )`,
+        q`alter table connections add column if not exists sync_started_at timestamptz`,
       ])
       .then(() => undefined)
       .catch((error) => {
@@ -192,6 +194,16 @@ export async function participantByKey(key: string): Promise<Participant | null>
   return rows[0] ? toParticipant(rows[0]) : null;
 }
 
+/**
+ * The fingerprint of a player's current key (the first characters of its hash; not a secret).
+ * Sessions carry it, so issuing a new key signs out browsers that used the old one.
+ */
+export async function sessionTagFor(id: string): Promise<string | null> {
+  await ensureSchema();
+  const rows = (await sql()`select left(key_hash, 12) as tag from participants where id = ${id}`) as Row[];
+  return rows[0]?.tag ? String(rows[0].tag) : null;
+}
+
 export async function participantById(id: string): Promise<Participant | null> {
   await ensureSchema();
   const rows = (await sql()`select id, name, color_index, device, tagline from participants where id = ${id}`) as Row[];
@@ -278,7 +290,7 @@ export type Actor = "sync" | "self" | "admin";
 
 export interface WriteResult {
   written: { day: string; steps: number; previous: number | null }[];
-  skipped: { day: string; reason: "outside-competition" | "future" | "locked" | "verified" | "invalid" | "closed" | "empty" }[];
+  skipped: { day: string; reason: "outside-competition" | "future" | "locked" | "verified" | "invalid" | "closed" | "empty" | "lower" }[];
 }
 
 /** After the final sync deadline only the organiser can change anything. */
@@ -292,7 +304,8 @@ export function booksClosed(nowMs: number = Date.now()): boolean {
  * - Days outside the competition, in the future, or with impossible values are skipped.
  * - Participants (and their phones) may only touch days that are still open (see `oldestOpenDay`); the admin may touch any.
  * - A day the admin has verified can only be changed by the admin.
- * - Every change to a day that already had a value is recorded in `step_changes`.
+ * - A phone cannot erase a day or lower a finished one.
+ * - Every change to a past day, every typed-in number and every late arrival is recorded in `step_changes`.
  */
 export async function writeDays(
   participantId: string,
@@ -326,7 +339,8 @@ export async function writeDays(
   const statements = [];
   for (const input of byDay.values()) {
     const steps = Math.round(input.steps);
-    if (!Number.isFinite(steps) || steps < 0 || steps > COMPETITION.maxStepsPerDay) {
+    // "2026-10-45" looks like a day and sorts like one, but is not one.
+    if (!isDay(input.day) || !Number.isFinite(steps) || steps < 0 || steps > COMPETITION.maxStepsPerDay) {
       result.skipped.push({ day: input.day, reason: "invalid" });
       continue;
     }
@@ -353,8 +367,15 @@ export async function writeDays(
         result.skipped.push({ day: input.day, reason: "empty" });
         continue;
       }
+      // A phone may add to a finished day (a watch uploading late) but never take steps away from it:
+      // a lower number is usually a partial window, not a correction. Real corrections go through the organiser.
+      if (actor === "sync" && input.day < today && before && steps < before.steps) {
+        result.skipped.push({ day: input.day, reason: "lower" });
+        continue;
+      }
     }
-    const verified = actor === "admin" ? (options.verified ?? true) : false;
+    // An organiser's number is verified once the day is over. Verifying today would freeze it mid-day.
+    const verified = actor === "admin" ? (options.verified ?? true) && input.day < today : false;
     statements.push(q`
       insert into day_entries (participant_id, day, steps, distance_km, active_minutes, calories, source, verified, updated_at)
       values (${participantId}, ${input.day}, ${steps}, ${input.distanceKm ?? null}, ${input.activeMinutes ?? null}, ${input.calories ?? null}, ${source}, ${verified}, now())
@@ -372,7 +393,8 @@ export async function writeDays(
       statements.push(q`
         insert into step_changes (participant_id, day, old_steps, new_steps, source, actor, note)
         values (${participantId}, ${input.day}, ${before.steps}, ${steps}, ${source}, ${actor}, ${options.note ?? null})`);
-    } else if (!before && actor !== "sync") {
+    } else if (!before && (actor !== "sync" || input.day < addDays(today, -1))) {
+      // A first value is logged when a person typed it, or when a phone delivers a day more than a day late.
       statements.push(q`
         insert into step_changes (participant_id, day, old_steps, new_steps, source, actor, note)
         values (${participantId}, ${input.day}, ${null}, ${steps}, ${source}, ${actor}, ${options.note ?? null})`);
@@ -384,21 +406,15 @@ export async function writeDays(
   return result;
 }
 
-export interface BucketInput {
-  startMs: number;
-  endMs: number;
-  day: string;
-  steps: number;
-  origin: string | null;
-}
+export type BucketInput = Slice;
 
 /**
- * Stores slices of a day (hourly buckets, raw Health Connect records) and
- * returns the re-summed total of every day they touch.
+ * Stores slices of a day (hourly buckets, raw Health Connect records, running "midnight until
+ * now" totals) and returns the re-summed total of every day they touch.
  *
- * A slice is only ever replaced by a later value for the same interval; a
- * slice missing from a later payload stays, and a zero never overwrites a
- * non-zero count (phones occasionally report empty buckets by mistake).
+ * Stored slices never overlap, so no minute is counted twice: see `settle` and `reconcile` in
+ * slices.ts for what wins when a payload overlaps itself or what is already stored. A slice
+ * missing from a later payload stays, and a zero never overwrites a real count.
  */
 export async function writeBuckets(
   participantId: string,
@@ -411,8 +427,9 @@ export async function writeBuckets(
   if (booksClosed(nowMs)) return { totals: [], ignored: buckets.length };
   const today = istDay(nowMs);
   const oldestOpen = oldestOpenDay(today);
-  const kept = buckets.filter(
+  const valid = buckets.filter(
     (b) =>
+      isDay(b.day) &&
       inCompetition(b.day) &&
       b.day >= oldestOpen &&
       b.startMs <= nowMs + 3_600_000 &&
@@ -421,30 +438,58 @@ export async function writeBuckets(
       b.steps >= 0 &&
       b.steps <= COMPETITION.maxStepsPerDay,
   );
-  if (!kept.length) return { totals: [], ignored: buckets.length };
+  const incoming = settle(valid);
+  if (!incoming.length) return { totals: [], ignored: buckets.length };
 
-  const days = [...new Set(kept.map((b) => b.day))];
-  const [, sums] = await q.transaction([
-    q`insert into step_buckets (participant_id, start_at, end_at, day, steps, origin)
+  // What is already stored around this payload's time span (open days only; locked days are not touched).
+  const from = Math.min(...incoming.map((b) => b.startMs));
+  const to = Math.max(...incoming.map((b) => b.endMs));
+  const storedRows = (await q`
+    select start_at, end_at, day, steps, origin from step_buckets
+    where participant_id = ${participantId} and day >= ${oldestOpen}
+      and start_at < to_timestamp(${Math.round(to)} / 1000.0) and end_at > to_timestamp(${Math.round(from)} / 1000.0)`) as Row[];
+  const stored: Slice[] = storedRows.map((row) => ({
+    startMs: new Date(iso(row.start_at)).getTime(),
+    endMs: new Date(iso(row.end_at)).getTime(),
+    day: String(row.day),
+    steps: Number(row.steps),
+    origin: row.origin === null ? null : String(row.origin),
+  }));
+
+  const { write, remove } = reconcile(incoming, stored);
+  const days = [...new Set([...write, ...remove].map((b) => b.day))];
+  if (!days.length) return { totals: [], ignored: buckets.length };
+
+  const statements = [];
+  if (remove.length) {
+    statements.push(q`
+      delete from step_buckets b
+      using unnest(${remove.map((b) => Math.round(b.startMs))}::bigint[], ${remove.map((b) => Math.round(b.endMs))}::bigint[]) as t(s, e)
+      where b.participant_id = ${participantId} and b.start_at = to_timestamp(t.s / 1000.0) and b.end_at = to_timestamp(t.e / 1000.0)`);
+  }
+  if (write.length) {
+    statements.push(q`
+      insert into step_buckets (participant_id, start_at, end_at, day, steps, origin)
       select ${participantId}, to_timestamp(s / 1000.0), to_timestamp(e / 1000.0), d, c, o
       from unnest(
-        ${kept.map((b) => Math.round(b.startMs))}::bigint[],
-        ${kept.map((b) => Math.round(b.endMs))}::bigint[],
-        ${kept.map((b) => b.day)}::text[],
-        ${kept.map((b) => Math.round(b.steps))}::integer[],
-        ${kept.map((b) => b.origin)}::text[]
+        ${write.map((b) => Math.round(b.startMs))}::bigint[],
+        ${write.map((b) => Math.round(b.endMs))}::bigint[],
+        ${write.map((b) => b.day)}::text[],
+        ${write.map((b) => Math.round(b.steps))}::integer[],
+        ${write.map((b) => b.origin)}::text[]
       ) as t(s, e, d, c, o)
       on conflict (participant_id, start_at, end_at) do update set
         steps = excluded.steps, origin = coalesce(excluded.origin, step_buckets.origin), updated_at = now()
-      where excluded.steps > 0 or step_buckets.steps = 0`,
-    q`select day, sum(steps)::integer as steps from step_buckets where participant_id = ${participantId} and day = any(${days}) group by day`,
-  ]);
+      where excluded.steps > 0 or step_buckets.steps = 0`);
+  }
+  statements.push(q`select day, sum(steps)::integer as steps from step_buckets where participant_id = ${participantId} and day = any(${days}) group by day`);
+  const results = await q.transaction(statements);
+  const sums = results[results.length - 1] as Row[];
   return {
-    totals: (sums as Row[]).map((row) => ({ day: String(row.day), steps: Number(row.steps) })),
-    ignored: buckets.length - kept.length,
+    totals: sums.map((row) => ({ day: String(row.day), steps: Number(row.steps) })),
+    ignored: buckets.length - write.length,
   };
 }
-
 /** Slices above the plausible hourly rate, for the organiser's review list. */
 export async function listSuspectBuckets(limit = 50): Promise<{ participantId: string; day: string; startAt: string; steps: number; origin: string | null }[]> {
   await ensureSchema();
@@ -461,10 +506,19 @@ export async function listSuspectBuckets(limit = 50): Promise<{ participantId: s
   }));
 }
 
-export async function writeWorkouts(participantId: string, workouts: Omit<Workout, "participantId">[]): Promise<number> {
+/**
+ * Upserts workouts for one participant. Workouts never change a step total, but the organiser
+ * reads them as supporting evidence for big days, so they follow the same clock as steps:
+ * nothing in the future, nothing older than the open window, nothing once the books close.
+ */
+export async function writeWorkouts(participantId: string, workouts: Omit<Workout, "participantId">[], options: { nowMs?: number } = {}): Promise<number> {
   await ensureSchema();
   const q = sql();
-  const valid = workouts.filter((w) => inCompetition(w.day) && w.durationMin > 0 && w.durationMin < 24 * 60);
+  const nowMs = options.nowMs ?? Date.now();
+  if (booksClosed(nowMs)) return 0;
+  const today = istDay(nowMs);
+  const oldestOpen = oldestOpenDay(today);
+  const valid = workouts.filter((w) => isDay(w.day) && inCompetition(w.day) && w.day <= today && w.day >= oldestOpen && w.durationMin > 0 && w.durationMin < 24 * 60);
   if (!valid.length) return 0;
   await q.transaction(
     valid.map(
@@ -481,12 +535,16 @@ export async function writeWorkouts(participantId: string, workouts: Omit<Workou
   return valid.length;
 }
 
-/** Marks days as checked against a screenshot (or un-marks them). Admin only. */
-export async function setVerified(participantId: string, days: string[], verified: boolean): Promise<number> {
+/**
+ * Marks days as checked against a screenshot (or un-marks them). Admin only.
+ * Only finished days can be verified: verifying today would stop the rest of the day from syncing.
+ */
+export async function setVerified(participantId: string, days: string[], verified: boolean, options: { nowMs?: number } = {}): Promise<number> {
   await ensureSchema();
+  const today = istDay(options.nowMs ?? Date.now());
   const rows = (await sql()`
     update day_entries set verified = ${verified}
-    where participant_id = ${participantId} and day = any(${days})
+    where participant_id = ${participantId} and day = any(${days}) and day < ${today}
     returning day`) as Row[];
   return rows.length;
 }
@@ -523,6 +581,21 @@ export async function saveConnection(participantId: string, provider: Provider, 
     values (${participantId}, ${provider}, ${sealedRefreshToken})
     on conflict (participant_id, provider) do update set
       refresh_token = excluded.refresh_token, connected_at = now(), last_error = null`;
+}
+
+/**
+ * Hands out the connections that have not been synced (or claimed) for `staleMinutes`, and marks
+ * them as claimed in the same statement. Two page views arriving together therefore cannot both
+ * start a sync of the same account.
+ */
+export async function claimStaleConnections(provider: Provider, staleMinutes: number): Promise<Connection[]> {
+  await ensureSchema();
+  const rows = (await sql()`
+    update connections set sync_started_at = now()
+    where provider = ${provider}
+      and coalesce(greatest(last_sync_at, sync_started_at), 'epoch'::timestamptz) < now() - make_interval(mins => ${staleMinutes})
+    returning *`) as Row[];
+  return rows.map(toConnection);
 }
 
 export async function listConnections(provider: Provider): Promise<Connection[]> {

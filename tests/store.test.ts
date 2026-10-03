@@ -65,9 +65,10 @@ test("storage", async (t) => {
   });
 
   await t.test("today's top-ups are routine; changes to past days are logged", async () => {
+    const logged = (await store.listChanges()).length;
     const topUp = await store.writeDays("ayush", [{ day: "2026-10-20", steps: 6500 }], "apple-health", "sync", sync);
     assert.equal(topUp.written[0].previous, 4000);
-    assert.equal((await store.listChanges()).length, 0);
+    assert.equal((await store.listChanges()).length, logged, "today's top-up adds no ledger row");
 
     const empty = await store.writeDays("ayush", [{ day: "2026-10-19", steps: 0 }], "apple-health", "sync", sync);
     assert.equal(empty.skipped[0].reason, "empty", "an empty sync cannot erase a real count");
@@ -75,6 +76,49 @@ test("storage", async (t) => {
     await store.writeDays("ayush", [{ day: "2026-10-19", steps: 12500 }], "apple-health", "sync", sync);
     const [change] = await store.listChanges();
     assert.deepEqual([change.participantId, change.day, change.oldSteps, change.newSteps, change.actor], ["ayush", "2026-10-19", 12000, 12500, "sync"]);
+  });
+
+  await t.test("a phone cannot lower a finished day; today may still move", async () => {
+    // 19 Oct holds 12,500. A partial window (the Shortcut's oldest day) must not shrink it.
+    const lower = await store.writeDays("ayush", [{ day: "2026-10-19", steps: 300 }], "apple-health", "sync", sync);
+    assert.equal(lower.skipped[0].reason, "lower");
+    // Today is still being counted, so a re-read may go either way.
+    const today = await store.writeDays("ayush", [{ day: "2026-10-20", steps: 6200 }], "apple-health", "sync", sync);
+    assert.equal(today.written.length, 1);
+    // A late watch upload can still add to yesterday.
+    const more = await store.writeDays("ayush", [{ day: "2026-10-19", steps: 12600 }], "apple-health", "sync", sync);
+    assert.equal(more.written[0].previous, 12500);
+  });
+
+  await t.test("a day that arrives more than a day late is logged even from a phone", async () => {
+    const count = (await store.listChanges()).length;
+    await store.writeDays("ayush", [{ day: "2026-10-17", steps: 9000 }], "apple-health", "sync", sync);
+    const changes = await store.listChanges();
+    assert.equal(changes.length, count + 1);
+    assert.deepEqual([changes[0].day, changes[0].oldSteps, changes[0].newSteps, changes[0].actor], ["2026-10-17", null, 9000, "sync"]);
+  });
+
+  await t.test("HC Webhook's running totals, as posted, do not add up across syncs", async () => {
+    const { participant } = await store.createParticipant({ name: "Zed" });
+    const post = async (endTime: string, count: number) => {
+      const payload = parsePayload({ steps: [{ count, start_time: "2026-10-19T18:30:00.000Z", end_time: endTime }] });
+      const { totals } = await store.writeBuckets(participant.id, payload.buckets, sync);
+      await store.writeDays(participant.id, totals, payload.source, "sync", sync);
+      return totals.find((d) => d.day === "2026-10-20")?.steps;
+    };
+    assert.equal(await post("2026-10-20T04:30:00.000Z", 1000), 1000);
+    assert.equal(await post("2026-10-20T06:30:00.000Z", 2500), 2500);
+    assert.equal(await post("2026-10-20T08:30:00.000Z", 4000), 4000);
+    const day = (await store.loadDataset(NOW)).days.find((d) => d.participantId === participant.id && d.day === "2026-10-20");
+    assert.equal(day?.steps, 4000, "the day so far, not the sum of every sync");
+    await store.removeParticipant(participant.id);
+  });
+
+  await t.test("today cannot be verified, so a mid-day check never freezes the count", async () => {
+    await store.writeDays("rhea-k", [{ day: "2026-10-20", steps: 36000 }], "admin", "admin", { ...sync, note: "Checked at lunch" });
+    assert.equal(await store.setVerified("rhea-k", ["2026-10-20"], true, sync), 0);
+    const evening = await store.writeDays("rhea-k", [{ day: "2026-10-20", steps: 44000 }], "health-connect", "sync", sync);
+    assert.equal(evening.written.length, 1, "the evening sync still lands");
   });
 
   await t.test("typed-in numbers are always logged", async () => {
@@ -128,12 +172,54 @@ test("storage", async (t) => {
     assert.ok((await store.listSuspectBuckets()).some((b) => b.participantId === "ayush-2" && b.steps === 15000), "15,000 steps in an hour is listed for review");
   });
 
+  await t.test("the same interval twice in one payload is collapsed, not a crash", async () => {
+    const start = Date.parse("2026-10-20T05:30:00Z");
+    const twice = [
+      { startMs: start, endMs: start + 3_600_000, day: "2026-10-20", steps: 400, origin: "phone" },
+      { startMs: start, endMs: start + 3_600_000, day: "2026-10-20", steps: 650, origin: "watch" },
+    ];
+    const before = (await store.writeBuckets("rhea-k", [], sync)).totals.length;
+    assert.equal(before, 0);
+    const result = await store.writeBuckets("rhea-k", twice, sync);
+    assert.equal(result.totals.find((d) => d.day === "2026-10-20")?.steps, 650, "the larger of the two counts is kept, once");
+  });
+
+  await t.test("a day that is not a real date is refused", async () => {
+    // On 2 Nov the strings below sort inside the open window; they must still be rejected.
+    const result = await store.writeDays("rhea-k", [{ day: "2026-10-45", steps: 9000 }, { day: "2026-11-00", steps: 9000 }], "manual", "self", { nowMs: Date.parse("2026-11-02T06:00:00Z") });
+    assert.equal(result.written.length, 0);
+    assert.deepEqual(result.skipped.map((s) => s.reason), ["invalid", "invalid"]);
+  });
+
+  await t.test("a new join link signs out browsers that used the old one", async () => {
+    const before = await store.sessionTagFor("rhea-k");
+    assert.match(before ?? "", /^[0-9a-f]{12}$/);
+    await store.rotateKey("rhea-k");
+    assert.notEqual(await store.sessionTagFor("rhea-k"), before);
+    assert.equal(await store.sessionTagFor("nobody"), null);
+  });
+
+  await t.test("workouts follow the same clock as steps", async () => {
+    const workout = (day: string, id: string) => ({ id, type: "run" as const, name: "Run", startedAt: `${day}T06:30:00Z`, day, durationMin: 600, distanceKm: null, elevationM: null, calories: null, source: "manual" as const });
+    assert.equal(await store.writeWorkouts("ayush", [workout("2026-10-05", "w-locked")], sync), 0, "a locked day");
+    assert.equal(await store.writeWorkouts("ayush", [workout("2026-10-25", "w-future")], sync), 0, "a future day");
+    assert.equal(await store.writeWorkouts("ayush", [workout("2026-12-31", "w-late")], { nowMs: Date.parse("2027-01-04T00:00:00Z") }), 0, "after the books close");
+  });
+
+  await t.test("only one caller can claim a stale connection", async () => {
+    await store.saveConnection("ayush", "google-health", seal("token"));
+    const [first, second] = await Promise.all([store.claimStaleConnections("google-health", 45), store.claimStaleConnections("google-health", 45)]);
+    assert.equal(first.length + second.length, 1);
+    assert.equal((await store.claimStaleConnections("google-health", 45)).length, 0, "claimed a moment ago: not stale");
+    await store.removeConnection("ayush", "google-health");
+  });
+
   await t.test("workouts upsert and cannot be taken over", async () => {
     const payload = parsePayload({ steps: [], exercise: [{ type: "EXERCISE_TYPE_RUNNING", start_time: "2026-10-19T01:00:00Z", end_time: "2026-10-19T01:30:00Z", duration_seconds: 1800, distance_meters: 5000 }] });
     const mine = payload.workouts.map((w) => ({ ...w, source: payload.source }));
-    assert.equal(await store.writeWorkouts("rhea-k", mine), 1);
-    assert.equal(await store.writeWorkouts("rhea-k", mine.map((w) => ({ ...w, name: "Renamed" }))), 1);
-    await store.writeWorkouts("ayush", mine.map((w) => ({ ...w, name: "Hijack" })));
+    assert.equal(await store.writeWorkouts("rhea-k", mine, sync), 1);
+    assert.equal(await store.writeWorkouts("rhea-k", mine.map((w) => ({ ...w, name: "Renamed" })), sync), 1);
+    await store.writeWorkouts("ayush", mine.map((w) => ({ ...w, name: "Hijack" })), sync);
     const { workouts } = await store.loadDataset(NOW);
     assert.deepEqual(workouts.map((w) => [w.participantId, w.name]), [["rhea-k", "Renamed"]]);
   });
@@ -157,7 +243,7 @@ test("storage", async (t) => {
   await t.test("a steps-only update keeps distance; the season builds from database rows", async () => {
     await store.writeDays("rhea-k", [{ day: "2026-10-19", steps: 8000, distanceKm: 6.2, calories: 300 }], "health-connect", "sync", sync);
     await store.writeDays("rhea-k", [{ day: "2026-10-19", steps: 8400 }], "health-connect", "sync", sync);
-    assert.equal(await store.setVerified("rhea-k", ["2026-10-18", "2026-10-19"], true), 2);
+    assert.equal(await store.setVerified("rhea-k", ["2026-10-18", "2026-10-19"], true, sync), 2);
 
     const dataset = await store.loadDataset(NOW);
     const day = dataset.days.find((d) => d.participantId === "rhea-k" && d.day === "2026-10-19")!;

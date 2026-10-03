@@ -68,9 +68,18 @@ function ClockNow({ league }: { league: League }) {
       <>The books are closed. The result is final.</>
     );
   }
+  // During the set-up period nothing locks before it ends, so the real date is the later of the two.
+  const normalLock = addDays(league.today, lock);
+  const lockDay = normalLock < COMPETITION.onboardingEnds ? COMPETITION.onboardingEnds : normalLock;
   return (
     <>
-      It is day <N>{league.dayNumber}</N> of <N>{league.totalDays}</N>. Today&apos;s count (<DayText day={league.today} long />) can still change until the end of <DayText day={addDays(league.today, lock)} long />.
+      It is day <N>{league.dayNumber}</N> of <N>{league.totalDays}</N>. Today&apos;s count (<DayText day={league.today} long />) can still change until the end of <DayText day={lockDay} long />.
+      {league.today <= COMPETITION.onboardingEnds && (
+        <>
+          {" "}
+          Set-up period: until the end of <DayText day={COMPETITION.onboardingEnds} long /> every day since <DayText day={COMPETITION.startDate} /> stays open, so everyone can connect a phone and fill in the first days.
+        </>
+      )}
     </>
   );
 }
@@ -253,7 +262,13 @@ export default async function RulesPage() {
                 <Points>
                   <Point>A day is a calendar day in India time (IST), midnight to midnight, wherever you happen to be walking.</Point>
                   <Point>
-                    A day locks <N>{lock}</N> days after it ends. After that, only the organiser can change it.
+                    Travelling? Hourly counts are filed by their exact time in India. A phone that only sends whole-day totals has each one filed under the India day that holds most of it, so tell the organiser before a long trip.
+                  </Point>
+                  <Point>
+                    A day locks <N>{lock}</N> days after it ends. After that, only the organiser can change it. Until then a phone can add steps to it (a watch uploading late) but cannot take any away.
+                  </Point>
+                  <Point>
+                    Set-up period: nothing locks until the end of <DayText day={COMPETITION.onboardingEnds} long />, so everyone can connect a phone and fill in the first days.
                   </Point>
                   <Point>
                     Late wearables can sync until <Deadline />. Then the result is final.
