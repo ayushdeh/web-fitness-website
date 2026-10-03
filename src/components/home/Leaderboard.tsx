@@ -390,7 +390,7 @@ export function Leaderboard({ model }: { model: LeaderboardModel }) {
                     aria-pressed={secondary === s.id}
                     onClick={() => writeSecondary(s.id)}
                   >
-                    {s.chip}
+                    {withNums(s.chip)}
                   </button>
                 ))}
               </div>

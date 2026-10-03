@@ -44,7 +44,7 @@ export function BrandBar({ season, viewerId }: { season: Season; viewerId: strin
             </span>
           </Link>
           {viewer ? (
-            <Link href={`/p/${viewer.participant.id}`} className="flex h-11 items-center" aria-label={`Your profile, ${viewer.participant.name}`}>
+            <Link href={`/p/${viewer.participant.id}`} className="flex h-11 w-11 items-center justify-center" aria-label={`Your profile, ${viewer.participant.name}`}>
               <StickerAvatar participant={viewer.participant} size={36} />
             </Link>
           ) : (

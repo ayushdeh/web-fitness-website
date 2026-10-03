@@ -1,4 +1,5 @@
 import { BadgeSticker } from "@/components/kit/figures";
+import { numerals } from "@/components/kit/numerals";
 import { Empty } from "@/components/kit/ui";
 
 import type { UpNextItem } from "./model";
@@ -32,7 +33,7 @@ export function UpNext({ items, signedIn }: UpNextProps) {
                   </span>
                   <span className="min-w-0 flex-1 lg:flex-none">
                     <span className="name block">{item.name}</span>
-                    <span className="caption block">{item.who ? `${item.who.name}: ${item.line}` : item.line}</span>
+                    <span className="caption block">{numerals(item.who ? `${item.who.name}: ${item.line}` : item.line)}</span>
                   </span>
                   <span className="num num-md shrink-0 text-right lg:mt-auto lg:text-center">
                     {pct}%<span className="sr-only"> there</span>

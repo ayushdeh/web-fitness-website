@@ -1,6 +1,7 @@
 import { ArrowUp, Footprints } from "lucide-react";
 import type { ReactNode } from "react";
 
+import { numerals } from "@/components/kit/numerals";
 import { Reveal } from "@/components/kit/Reveal";
 import { StickerAvatar } from "@/components/kit/StickerAvatar";
 import { ForFun, IconCoin, SectionTitle } from "@/components/kit/ui";
@@ -52,7 +53,7 @@ function Card({ label, chip, figure, title, value, unit, note, empty }: CardProp
               </p>
             </div>
           </div>
-          <p className="caption mt-auto">{note}</p>
+          <p className="caption mt-auto">{typeof note === "string" ? numerals(note) : note}</p>
         </>
       )}
     </article>

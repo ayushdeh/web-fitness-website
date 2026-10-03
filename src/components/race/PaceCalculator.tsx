@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 
+import { numerals } from "@/components/kit/numerals";
 import { StickerAvatar } from "@/components/kit/StickerAvatar";
 import { Empty } from "@/components/kit/ui";
 import { COMPETITION } from "@/lib/config";
@@ -79,7 +80,7 @@ export function PaceCalculator({ view }: { view: RaceView }) {
     <div className="plate pad stack">
       <div>
         <h3 className="display title-sm">Pace calculator</h3>
-        <p className="caption mt-1">Pick a daily pace. Everyone else is held at their 7-day average.</p>
+        <p className="caption mt-1">{numerals("Pick a daily pace. Everyone else is held at their 7-day average.")}</p>
       </div>
 
       {!viewer && racers.length > 1 && (
@@ -138,9 +139,13 @@ export function PaceCalculator({ view }: { view: RaceView }) {
       {others.length > 0 && (
         <p className="caption">
           {winPace === null ? (
-            <>Even {formatSteps(MAX_PACE)} a day does not win it unless somebody up front takes the lift.</>
+            <>
+              Even <span className="num text-[15px] text-text">{formatSteps(MAX_PACE)}</span> a day does not win it unless somebody up front takes the lift.
+            </>
           ) : winPace === MIN_PACE ? (
-            <>Even {formatSteps(MIN_PACE)} a day finishes first, if nobody else speeds up.</>
+            <>
+              Even <span className="num text-[15px] text-text">{formatSteps(MIN_PACE)}</span> a day finishes first, if nobody else speeds up.
+            </>
           ) : (
             <>
               First place from here needs <span className="num text-[15px] text-text">{formatSteps(winPace)}</span> a day.
@@ -165,7 +170,7 @@ export function PaceCalculator({ view }: { view: RaceView }) {
           );
         })}
       </ol>
-      <p className="caption">Projected total steps on {formatDay(COMPETITION.endDate)}. A projection. Go ruin it.</p>
+      <p className="caption">{numerals(`Projected total steps on ${formatDay(COMPETITION.endDate)}. A projection. Go ruin it.`)}</p>
     </div>
   );
 }

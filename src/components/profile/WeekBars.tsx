@@ -91,7 +91,7 @@ export function WeekBars({ weeks, playerNumber, weekGoal }: WeekBarsProps) {
                 {w.medal && (
                   <svg x={centre} y={top - 23} overflow="visible">
                     {/* 17px across, so chips on neighbouring weeks never overlap on a phone */}
-                    <circle cx="0" cy="9" r="7.5" fill="var(--color-grape)" stroke="var(--color-edge)" strokeWidth="2" />
+                    <circle cx="0" cy="9" r="7.5" fill="var(--color-grape-deep)" stroke="var(--color-edge)" strokeWidth="2" />
                     <text x="0" y="9.5" textAnchor="middle" dominantBaseline="central" className="num fill-paper text-[15px]">
                       {MEDAL_PLACE[w.medal]}
                     </text>
@@ -116,7 +116,7 @@ export function WeekBars({ weeks, playerNumber, weekGoal }: WeekBarsProps) {
           </span>
         </li>
         <li className="flex items-center gap-1.5">
-          <span className="num inline-flex h-5 w-5 items-center justify-center rounded-full border-2 border-edge bg-grape text-[15px] text-paper" aria-hidden="true">
+          <span className="num inline-flex h-5 w-5 items-center justify-center rounded-full border-2 border-edge bg-grape-deep text-[15px] text-paper" aria-hidden="true">
             1
           </span>
           Week Cup podium place (for fun)

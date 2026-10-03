@@ -10,6 +10,9 @@
 > - **Step sources:** section 10.2 predates the data-source research. The Sync page and the README describe the real
 >   options (Google Health API, Health Auto Export, the iOS Shortcut, HC Webhook). Strava is not used: its API has no
 >   step counts and its terms forbid showing one user's activities to another.
+> - **Motion and tap targets:** Paisa bobs, blinks and walks only in the Home hero (section 5.5 says "always / on Race");
+>   everywhere else it holds still, so nothing loops outside the hero. Heatmap day cells are 34px, a stated exception to
+>   the 44px tap-target rule (seven columns do not fit otherwise); the day is also reachable from the step chart.
 > - **Not in v1:** reactions, taunts, snowballs, Chai Flask streak savers, StoryDeck, proof uploads, `/vs`, `/finale`,
 >   sound, and the PIN grid. Sticker list: "Clean Sync" is replaced by "Comeback Kid", and "Dawn Patrol" is added (33 total).
 # WINTER ARC-ADE: final build-ready design specification (v1.0)

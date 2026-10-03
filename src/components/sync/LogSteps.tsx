@@ -9,6 +9,7 @@ import { celebrate } from "@/components/kit/confetti";
 import { Segmented } from "@/components/kit/controls";
 import { MoneyCoin } from "@/components/kit/glyphs";
 import { spring } from "@/components/kit/motion";
+import { numerals } from "@/components/kit/numerals";
 import { Sfx } from "@/components/kit/Sfx";
 import { Button, Empty } from "@/components/kit/ui";
 import { attempt, UNREACHABLE } from "@/lib/attempt";
@@ -175,7 +176,7 @@ export function LogSteps({ viewer, standings, days, unavailable, closedReason, a
           <div className="well px-3 pb-2 pt-2.5 has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-arcade">
             <div className="flex items-center justify-between gap-2">
               <label htmlFor={fieldId} className="label text-text-2">
-                Steps on {selected.date}
+                Steps on {numerals(selected.date)}
               </label>
               <span className="chip">Manual</span>
             </div>

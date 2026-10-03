@@ -7,6 +7,7 @@ import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "reac
 import { Segmented } from "@/components/kit/controls";
 import { Sled } from "@/components/kit/figures";
 import { spring, STAGGER } from "@/components/kit/motion";
+import { numerals } from "@/components/kit/numerals";
 import { Paisa } from "@/components/kit/Paisa";
 import { Button, RankPlate } from "@/components/kit/ui";
 import { formatDay, formatDayLong } from "@/lib/dates";
@@ -370,7 +371,7 @@ export function Circuit({ view, summary }: { view: RaceView; summary: ReactNode 
                       <span className="label">Day</span>
                       <span className="num num-md">{day}</span>
                       <span className="caption truncate">
-                        of <span className="num text-[15px]">{totalDays}</span> · {formatDayLong(shownDay)}
+                        of <span className="num text-[15px]">{totalDays}</span> · {numerals(formatDayLong(shownDay))}
                       </span>
                     </>
                   ) : (
@@ -385,7 +386,7 @@ export function Circuit({ view, summary }: { view: RaceView; summary: ReactNode 
                 )}
               </div>
               <DayStrip weekSizes={view.weekSizes} started={n} today={phase === "live" ? n : null} day={day} valueText={valueText} onSeek={seek} />
-              <p className="caption">{clockLine}</p>
+              <p className="caption">{typeof clockLine === "string" ? numerals(clockLine) : clockLine}</p>
             </div>
           </div>
         </div>
