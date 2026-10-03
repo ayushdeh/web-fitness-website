@@ -22,7 +22,7 @@ runs the checks on the parts that decide money: ranking, the lock window, the au
 ## Put it on Vercel
 
 1. Push this folder to a GitHub repository and import it in Vercel.
-2. In the project's **Storage** tab, add **Neon Postgres** from the Marketplace. This sets `DATABASE_URL`. Pick the Singapore region (`vercel.json` already runs the functions in `sin1`, next door).
+2. In the project's **Storage** tab, add **Neon Postgres** from the Marketplace. Pick the Singapore region (`vercel.json` already runs the functions in `sin1`, next door) and the Free plan; Neon's optional "Auth" add-on is not needed. When it asks to connect the project, set the **Custom Prefix** to `DATABASE` so the variable is named `DATABASE_URL`: the default prefix, `STORAGE`, produces `STORAGE_URL`, which the site does not read.
 3. Under **Settings → Environment Variables**, add:
 
    | Variable | What it is |
@@ -31,7 +31,7 @@ runs the checks on the parts that decide money: ranking, the lock window, the au
    | `CRON_SECRET` | Any random string. Vercel Cron sends it to `/api/cron/sync` twice a night (23:15 and 01:00 IST) to pull Google Health. |
    | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional. Only if you use the Google Health route below. |
 
-4. Redeploy. The tables are created on the first request.
+4. Redeploy (Deployments → the latest one → ⋯ → Redeploy): variables only reach deployments made after they were saved. The tables are created on the first request. `/api/ping` answers `{"ok":true}` once the database is reachable.
 5. Open `/admin`, sign in with `ADMIN_SECRET`, and add each player. Every player gets a **personal join link**; send it to them privately. Opening it signs their browser in and shows their phone set-up steps on the **Log** page.
 
 `.env.example` lists the same variables for local development (copy it to `.env.local`).
