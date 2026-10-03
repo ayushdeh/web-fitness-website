@@ -7,7 +7,7 @@ interface NumProps {
   value: number;
   /** Roll up from zero when the number first scrolls into view. Use for showpiece numbers only. */
   countUp?: boolean;
-  /** "12.3k"-style compact notation instead of full digits. */
+  /** "12.3K"-style compact notation instead of full digits. */
   compact?: boolean;
   prefix?: string;
   suffix?: string;
@@ -22,22 +22,20 @@ interface NumProps {
  */
 export function Num({ value, countUp = false, compact = false, prefix, suffix, signed = false, className }: NumProps) {
   const ref = useRef<HTMLSpanElement>(null);
-  const [shown, setShown] = useState(countUp ? 0 : value);
+  // With countUp the number waits at zero until it has been seen once.
+  const [seen, setSeen] = useState(!countUp);
 
   useEffect(() => {
-    if (!countUp) {
-      setShown(value);
-      return;
-    }
+    if (seen) return;
     const node = ref.current;
     if (!node || typeof IntersectionObserver === "undefined") {
-      setShown(value);
-      return;
+      const timer = setTimeout(() => setSeen(true), 0);
+      return () => clearTimeout(timer);
     }
     const observer = new IntersectionObserver(
       (entries) => {
         if (entries.some((entry) => entry.isIntersecting)) {
-          setShown(value);
+          setSeen(true);
           observer.disconnect();
         }
       },
@@ -45,7 +43,7 @@ export function Num({ value, countUp = false, compact = false, prefix, suffix, s
     );
     observer.observe(node);
     return () => observer.disconnect();
-  }, [value, countUp]);
+  }, [seen]);
 
   const format: Format = {
     maximumFractionDigits: compact ? 1 : 0,
@@ -55,7 +53,7 @@ export function Num({ value, countUp = false, compact = false, prefix, suffix, s
 
   return (
     <span ref={ref} className={`num inline-flex ${className ?? ""}`}>
-      <NumberFlow value={shown} locales="en-IN" format={format} prefix={prefix} suffix={suffix} willChange={countUp} />
+      <NumberFlow value={seen ? value : 0} locales="en-IN" format={format} prefix={prefix} suffix={suffix} willChange={countUp} />
     </span>
   );
 }

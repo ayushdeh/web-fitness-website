@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useState, useSyncExternalStore, useTransition } from "react";
 
 import { setDemoDayAction, viewAsAction } from "@/app/actions";
 import { Segmented } from "@/components/kit/controls";
@@ -10,14 +10,21 @@ import { CHILL_KEY } from "./Providers";
 
 type Theme = "auto" | "day" | "night";
 
+/** Chill Mode is a data attribute on <html>; read it like any other external store. */
+function subscribeToCalm(onChange: () => void): () => void {
+  const observer = new MutationObserver(onChange);
+  observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-calm"] });
+  return () => observer.disconnect();
+}
+
 /** Theme and Chill Mode. The theme lives in a cookie so the server can render it without a flash. */
 export function DisplaySettings({ initialTheme }: { initialTheme: Theme }) {
   const [theme, setTheme] = useState<Theme>(initialTheme);
-  const [chill, setChill] = useState(false);
-
-  useEffect(() => {
-    setChill(document.documentElement.dataset.calm === "true");
-  }, []);
+  const chill = useSyncExternalStore(
+    subscribeToCalm,
+    () => document.documentElement.dataset.calm === "true",
+    () => false,
+  );
 
   const pickTheme = (next: Theme) => {
     setTheme(next);
@@ -28,7 +35,6 @@ export function DisplaySettings({ initialTheme }: { initialTheme: Theme }) {
 
   const toggleChill = () => {
     const next = !chill;
-    setChill(next);
     try {
       localStorage.setItem(CHILL_KEY, next ? "1" : "0");
     } catch {

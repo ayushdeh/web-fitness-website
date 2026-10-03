@@ -268,9 +268,6 @@ export function buildLeague(dataset: Dataset): League {
     workoutsBy.get(workout.participantId)?.push(workout);
   }
 
-  const leaderFinished = order.length ? daily.get(order[0])!.slice(0, finishedCount) : [];
-  const leaderRecent = mean(leaderFinished.slice(-7));
-
   const players: PlayerStats[] = order.map((id, position) => {
     const participant = participants.find((p) => p.id === id)!;
     const steps = daily.get(id)!;

@@ -248,7 +248,7 @@ export async function verifyDaysAction(_previous: ActionState | null, form: Form
   return { ok: true, message: `${count} day${count === 1 ? "" : "s"} updated.` };
 }
 
-export async function syncNowAction(_previous: ActionState | null, _form: FormData): Promise<ActionState> {
+export async function syncNowAction(): Promise<ActionState> {
   if (!(await isAdmin())) return NOT_ADMIN;
   if (!hasDatabase()) return SAMPLE_MODE;
   if (!googleConfigured()) return { ok: false, message: "Google Health is not configured, so there is nothing for the server to pull." };
