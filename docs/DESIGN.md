@@ -3,8 +3,10 @@
 >
 > - **Routes:** the log page lives at `/sync` (not `/log`); profiles at `/p/[id]`.
 > - **Identity:** players sign in with a personal join link (`/join/<key>`), not a PIN grid.
-> - **Day lifecycle:** a day closes at midnight IST (there is no 10:00 "settle" hour). Days lock 3 days after they end;
->   the final sync deadline is 3 Jan 2027, 23:59 IST; days of 35,000+ steps are flagged for proof.
+> - **Day lifecycle:** a day closes at midnight IST (there is no 10:00 "settle" hour). Days lock 3 days after they end,
+>   except during the set-up period (nothing locks before the end of 11 Oct); a phone can add to a finished day but not
+>   lower it; the final sync deadline is 3 Jan 2027, 23:59 IST and the result is provisional until then; equal totals
+>   split the pot; days of 35,000+ steps are flagged for proof.
 > - **Step sources:** section 10.2 predates the data-source research. The Sync page and the README describe the real
 >   options (Google Health API, Health Auto Export, the iOS Shortcut, HC Webhook). Strava is not used: its API has no
 >   step counts and its terms forbid showing one user's activities to another.
