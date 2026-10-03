@@ -3,9 +3,10 @@ import { addDays, diffDays, eachDay, istClock, istDayStartMs, weekday } from "./
 import type { Dataset, DayEntry, Participant, Source, Workout, WorkoutType } from "./types";
 
 /**
- * Sample league used until a database is connected. Everything is generated
- * from a seeded PRNG, so the same instant always produces the same numbers and
- * today's totals tick upward through the day like a real sync would.
+ * Sample league used until a database is connected: the four real players, with
+ * made-up steps, workouts, devices and taglines. Everything is generated from a
+ * seeded PRNG, so the same instant always produces the same numbers and today's
+ * totals tick upward through the day like a real sync would.
  */
 
 interface Habit {
@@ -52,66 +53,30 @@ const PROFILES: Profile[] = [
     ],
   },
   {
-    participant: { id: "kabir", name: "Kabir", colorIndex: 1, device: "Garmin Forerunner", tagline: "Runs first, asks questions never." },
-    source: "garmin",
-    base: 10600, spread: 0.3, weekend: 1.25, trend: 0.05, restChance: 0.1, bigChance: 0.08, bigBoost: 1.5, wake: 0.22, syncEveryHours: 2,
+    participant: { id: "partha", name: "Partha", colorIndex: 1, device: "Android phone", tagline: "Runs first, asks questions never." },
+    source: "health-connect",
+    base: 10300, spread: 0.3, weekend: 1.25, trend: 0.05, restChance: 0.1, bigChance: 0.08, bigBoost: 1.5, wake: 0.22, syncEveryHours: 2,
     habits: [
       { type: "run", names: ["Easy run", "Tempo run", "Intervals"], weekdays: [2, 4, 6], chance: 0.8, minutes: [35, 60], kmh: 10.4, hour: 6 },
       { type: "run", names: ["Sunday long run"], weekdays: [0], chance: 0.85, minutes: [85, 130], kmh: 9.6, hour: 6 },
     ],
   },
   {
-    participant: { id: "rhea", name: "Rhea", colorIndex: 2, device: "Apple Watch", tagline: "Has not missed 10k since the Jurassic." },
+    participant: { id: "soumyo", name: "Soumyo", colorIndex: 2, device: "iPhone", tagline: "Has not missed 10k since the Jurassic." },
     source: "apple-health",
-    base: 12300, spread: 0.1, weekend: 1.02, trend: 0.02, restChance: 0.0, bigChance: 0.03, bigBoost: 1.5, wake: 0.25, syncEveryHours: 1,
+    base: 11500, spread: 0.1, weekend: 1.02, trend: 0.02, restChance: 0.0, bigChance: 0.03, bigBoost: 1.5, wake: 0.25, syncEveryHours: 1,
     habits: [
       { type: "walk", names: ["Evening walk", "Colony laps", "Walk & talk"], weekdays: [0, 1, 2, 3, 4, 5, 6], chance: 0.7, minutes: [40, 65], kmh: 5.8, hour: 18 },
       { type: "yoga", names: ["Morning yoga", "Stretch flow"], weekdays: [2, 4, 6], chance: 0.55, minutes: [30, 45], kmh: null, hour: 7 },
     ],
   },
   {
-    participant: { id: "arjun", name: "Arjun", colorIndex: 3, device: "Pixel Watch", tagline: "Weekday desk potato, weekend mountain goat." },
-    source: "health-connect",
-    base: 7300, spread: 0.22, weekend: 2.35, trend: 0.0, restChance: 0.12, bigChance: 0.04, bigBoost: 1.5, wake: 0.3, syncEveryHours: 3,
-    habits: [
-      { type: "hike", names: ["Nandi Hills hike", "Trail day", "Sunrise trek"], weekdays: [0, 6], chance: 0.5, minutes: [120, 240], kmh: 4.1, hour: 6 },
-      { type: "sport", names: ["Football 5-a-side", "Badminton"], weekdays: [3, 6], chance: 0.5, minutes: [50, 80], kmh: null, hour: 20 },
-    ],
-  },
-  {
-    participant: { id: "meera", name: "Meera", colorIndex: 4, device: "Fitbit Charge", tagline: "Started slow. Check the trend line." },
-    source: "google-health",
-    base: 9900, spread: 0.18, weekend: 1.08, trend: 0.55, restChance: 0.06, bigChance: 0.05, bigBoost: 1.6, wake: 0.27, syncEveryHours: 2,
+    participant: { id: "sandy", name: "Sandy", colorIndex: 3, device: "Garmin", tagline: "Started slow. Check the trend line." },
+    source: "garmin",
+    base: 12500, spread: 0.18, weekend: 1.08, trend: 0.55, restChance: 0.06, bigChance: 0.05, bigBoost: 1.6, wake: 0.27, syncEveryHours: 2,
     habits: [
       { type: "walk", names: ["Sunrise walk", "Park loops"], weekdays: [1, 2, 3, 4, 5], chance: 0.6, minutes: [30, 55], kmh: 5.5, hour: 6 },
-      { type: "yoga", names: ["Vinyasa", "Yin yoga"], weekdays: [0, 3], chance: 0.6, minutes: [45, 60], kmh: null, hour: 8 },
-    ],
-  },
-  {
-    participant: { id: "dev", name: "Dev", colorIndex: 5, device: "Phone only (Android)", tagline: "Peaked in week one. Allegedly rebuilding." },
-    source: "health-connect",
-    base: 11000, spread: 0.26, weekend: 0.9, trend: -0.4, restChance: 0.14, bigChance: 0.05, bigBoost: 1.6, wake: 0.33, syncEveryHours: 4,
-    habits: [
-      { type: "strength", names: ["Chest & tris", "Back & bis", "Legs (skipped?)"], weekdays: [1, 2, 4, 5], chance: 0.6, minutes: [50, 80], kmh: null, hour: 20 },
-      { type: "run", names: ["Treadmill 5k"], weekdays: [3], chance: 0.4, minutes: [28, 36], kmh: 9.2, hour: 20 },
-    ],
-  },
-  {
-    participant: { id: "zoya", name: "Zoya", colorIndex: 6, device: "Garmin Venu", tagline: "Cycles everywhere. Steps disagree." },
-    source: "garmin",
-    base: 9300, spread: 0.2, weekend: 1.15, trend: 0.1, restChance: 0.07, bigChance: 0.05, bigBoost: 1.6, wake: 0.24, syncEveryHours: 2,
-    habits: [
-      { type: "ride", names: ["Morning ride", "Commute", "Airport road loop"], weekdays: [1, 3, 5, 0], chance: 0.65, minutes: [45, 110], kmh: 23, hour: 6 },
-      { type: "swim", names: ["Pool laps"], weekdays: [2, 6], chance: 0.4, minutes: [30, 45], kmh: 2.2, hour: 7 },
-    ],
-  },
-  {
-    participant: { id: "tara", name: "Tara", colorIndex: 7, device: "iPhone", tagline: "11pm panic-walker. It works, somehow." },
-    source: "apple-health",
-    base: 8600, spread: 0.38, weekend: 1.1, trend: 0.12, restChance: 0.12, bigChance: 0.1, bigBoost: 1.9, wake: 0.38, syncEveryHours: 3,
-    habits: [
-      { type: "walk", names: ["Late-night laps", "Terrace walk", "Panic walk"], weekdays: [0, 1, 2, 3, 4, 5, 6], chance: 0.45, minutes: [30, 80], kmh: 5.4, hour: 22 },
-      { type: "sport", names: ["Zumba", "Dance class"], weekdays: [2, 5], chance: 0.5, minutes: [45, 60], kmh: null, hour: 19 },
+      { type: "sport", names: ["Football 5-a-side", "Badminton"], weekdays: [3, 6], chance: 0.5, minutes: [50, 80], kmh: null, hour: 20 },
     ],
   },
 ];

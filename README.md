@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. With no environment variables set, the site runs on **sample data** (eight made-up players), so you can look around straight away. The footer has a "View as" picker and a time machine for previewing any day of the season.
+Open http://localhost:3000. With no environment variables set, the site runs on **sample data**: the four players (Ayush, Partha, Soumyo and Sandy, a ₹20,000 pot) with made-up steps, workouts and devices, so you can look around straight away. The sample league is in `src/lib/demo.ts`. The footer has a "View as" picker and a time machine for previewing any day of the season.
 
 ```bash
 npm test

@@ -158,7 +158,7 @@ export async function signOutAction(): Promise<void> {
 
 /* ───────────────────────── sample-data conveniences ───────────────────────── */
 
-/** Sample mode only: look at the site as one of the made-up players. */
+/** Sample mode only: look at the site as one of the sample league's players. */
 export async function viewAsAction(participantId: string | null): Promise<void> {
   if (hasDatabase()) return;
   if (participantId && DEMO_PARTICIPANTS.some((p) => p.id === participantId)) await signInParticipant(participantId);

@@ -126,7 +126,7 @@ export function Footer({ season, viewerId, theme, demoDay }: FooterProps) {
           <div className="plate pad stack">
             <div className="flex flex-wrap items-center gap-2">
               <span className="chip face-fire">Sample data</span>
-              <span className="caption !text-text">These eight players are made up. Connect a database and add your friends on the organiser page.</span>
+              <span className="caption !text-text">The names are real; the steps, workouts and devices are made up. Connect a database and add the players on the organiser page to start counting for real.</span>
             </div>
             <DemoControls
               players={league.players.map((p) => ({ id: p.participant.id, name: p.participant.name })).sort((a, b) => a.name.localeCompare(b.name))}

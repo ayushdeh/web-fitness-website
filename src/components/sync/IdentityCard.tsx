@@ -32,7 +32,7 @@ export function IdentityCard({ league, me }: IdentityCardProps) {
         <p>Every player gets a personal join link from the organiser. Open yours once and this browser is signed in as you: it can log steps and shows your phone set-up.</p>
         {league.demo && (
           <p className="caption">
-            This site is on sample data, so there are no join links. Use <strong className="font-black text-text">View as</strong> in the footer to step into a made-up player&apos;s shoes.
+            This site is on sample data, so there are no join links. Use <strong className="font-black text-text">View as</strong> in the footer to step into a player&apos;s shoes. Their numbers here are made up.
           </p>
         )}
       </div>

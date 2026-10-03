@@ -50,7 +50,7 @@ export default async function AdminPage() {
             {!setup.database && (
               <div className="plate pad flex flex-wrap items-center gap-x-3 gap-y-2">
                 <span className="chip face-fire">Sample data</span>
-                <p className="min-w-0 flex-1 basis-[220px] font-extrabold leading-snug">The site is running on sample data. The players are made up and nothing typed here is saved until a database is attached.</p>
+                <p className="min-w-0 flex-1 basis-[220px] font-extrabold leading-snug">The site is running on sample data. The steps are made up and nothing typed here is saved until a database is attached.</p>
               </div>
             )}
             {setup.database && !setup.adminSecret && (
