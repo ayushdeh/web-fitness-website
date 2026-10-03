@@ -1,26 +1,822 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+/*
+ * WINTER ARC-ADE: an arcade cabinet running a winter game.
+ * Ink outlines, hard zero-blur shadows, stickers, and snow on everything.
+ *
+ * Rules that keep it readable (see docs/DESIGN.md):
+ *  - Components use the semantic colours (canvas, band, card, well, text, text-2, edge, plate, line)
+ *    so Day and Night Shift both work. Never branch on the theme.
+ *  - jackpot yellow means money. grape means "for fun". frost means "you".
+ *  - Bright fills always carry ink text; use the .face-* classes and you get that for free.
+ */
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+@theme {
+  /* constant colours */
+  --color-ink: #17132a;
+  --color-ink-2: #5b5670;
+  --color-paper: #fff6e0;
+  --color-custard: #ffe8b8;
+  --color-jackpot: #ffd23f;
+  --color-jackpot-deep: #e0a800;
+  --color-pow: #ff5da2;
+  --color-arcade: #2f66f0;
+  --color-grape: #7a5cff;
+  --color-go: #2ed47a;
+  --color-fire: #ff8a1f;
+  --color-ko: #ff4b3e;
+  --color-frost: #cdebff;
+  --color-ice: #6cc4ff;
+  --color-snow: #ffffff;
+  --color-snow-shade: #dcebfa;
+  --color-pine: #0f7f6a;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  /* heat ramp: cold to fire, the same for every player */
+  --color-heat-1: #e3f2ff;
+  --color-heat-2: #a9d8ff;
+  --color-heat-3: #2ed47a;
+  --color-heat-4: #ffa64d;
+  --color-heat-5: #ff6b3d;
+
+  /* player identity */
+  --color-p1: #ff5a4f;
+  --color-p2: #ff9a3d;
+  --color-p3: #b8e040;
+  --color-p4: #1fbf8f;
+  --color-p5: #35c9e8;
+  --color-p6: #3f6bff;
+  --color-p7: #8b6cff;
+  --color-p8: #d65cf0;
+  --color-p9: #ff7ab8;
+  --color-p10: #b07a52;
+  --color-p11: #8c97b5;
+  --color-p12: #a2467e;
+
+  --radius-cell: 8px;
+  --radius-tile: 10px;
+  --radius-btn: 14px;
+  --radius-card: 20px;
+  --radius-hero: 28px;
+
+  --ease-back: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-flap: cubic-bezier(0.5, 0.1, 0.8, 0.4);
+  --ease-quick: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  --animate-bob: bob 2.4s ease-in-out infinite alternate;
+  --animate-wobble: wobble 1.2s linear infinite;
+  --animate-walk-a: walk-a 0.4s linear infinite alternate;
+  --animate-walk-b: walk-b 0.4s linear infinite alternate;
+  --animate-blink: blink 4s linear infinite;
+  --animate-bulbs: bulbs 0.9s steps(2, jump-none) infinite;
+  --animate-snow-far: snow-far 10s linear infinite;
+  --animate-snow-near: snow-near 9s linear infinite;
+  --animate-twinkle: twinkle 2.4s steps(2, jump-none) infinite alternate;
+  --animate-aurora: aurora 28s ease-in-out infinite alternate;
+  --animate-sunburst: turn 60s linear infinite;
+  --animate-holo: turn 8s linear infinite;
+  --animate-flutter: flutter 1.2s linear infinite;
+  --animate-stripes: stripes 0.6s linear infinite;
+  --animate-pop: pop 0.4s var(--ease-back) both;
+  --animate-shake: shake 0.24s steps(4) 1;
+  --animate-pulse-dot: pulse-dot 1.6s ease-in-out infinite;
+
+  @keyframes bob {
+    to {
+      transform: translateY(-3px);
+    }
+  }
+  @keyframes wobble {
+    0%,
+    49.9% {
+      rotate: -3deg;
+    }
+    50%,
+    100% {
+      rotate: 3deg;
+    }
+  }
+  @keyframes walk-a {
+    from {
+      rotate: -18deg;
+    }
+    to {
+      rotate: 18deg;
+    }
+  }
+  @keyframes walk-b {
+    from {
+      rotate: 18deg;
+    }
+    to {
+      rotate: -18deg;
+    }
+  }
+  @keyframes blink {
+    0%,
+    96%,
+    100% {
+      scale: 1 1;
+    }
+    98% {
+      scale: 1 0.1;
+    }
+  }
+  @keyframes bulbs {
+    to {
+      background-position:
+        24px 0,
+        36px 0;
+    }
+  }
+  @keyframes snow-far {
+    to {
+      transform: translate(-72px, 192px);
+    }
+  }
+  @keyframes snow-near {
+    to {
+      transform: translate(-120px, 300px);
+    }
+  }
+  @keyframes twinkle {
+    from {
+      opacity: 0.4;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes aurora {
+    from {
+      transform: translateX(-4%) rotate(-2deg);
+    }
+    to {
+      transform: translateX(4%) rotate(2deg);
+    }
+  }
+  @keyframes turn {
+    to {
+      rotate: 360deg;
+    }
+  }
+  @keyframes flutter {
+    0%,
+    49.9% {
+      rotate: -8deg;
+    }
+    50%,
+    100% {
+      rotate: 8deg;
+    }
+  }
+  @keyframes stripes {
+    to {
+      transform: translateX(-16px);
+    }
+  }
+  @keyframes pop {
+    from {
+      opacity: 0;
+      scale: 0.6;
+      rotate: -8deg;
+    }
+  }
+  @keyframes shake {
+    0%,
+    100% {
+      translate: 0;
+    }
+    25% {
+      translate: -4px 0;
+    }
+    75% {
+      translate: 4px 0;
+    }
+  }
+  @keyframes pulse-dot {
+    0%,
+    100% {
+      scale: 1;
+    }
+    50% {
+      scale: 1.3;
+    }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* Semantic colours switch with the theme; everything else is constant. */
+@theme inline {
+  --color-canvas: var(--wa-canvas);
+  --color-band: var(--wa-band);
+  --color-card: var(--wa-card);
+  --color-well: var(--wa-well);
+  --color-text: var(--wa-text);
+  --color-text-2: var(--wa-text-2);
+  --color-edge: var(--wa-edge);
+  --color-plate: var(--wa-plate);
+  --color-line: var(--wa-line);
+  --color-chart-under: var(--wa-chart-under);
+  --font-display: var(--font-titan), "Arial Rounded MT Bold", ui-rounded, system-ui, sans-serif;
+  --font-sans: var(--font-nunito), ui-rounded, system-ui, sans-serif;
+  --font-num: var(--font-barlow), "Arial Narrow", system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: light;
+  --wa-canvas: #fff6e0;
+  --wa-band: #ffe8b8;
+  --wa-card: #ffffff;
+  --wa-well: #fff1d2;
+  --wa-text: #17132a;
+  --wa-text-2: #5b5670;
+  --wa-edge: #17132a;
+  --wa-plate: #17132a;
+  --wa-line: #e9dbb6;
+  --wa-chart-under: #17132a;
+
+  --gutter: 16px;
+  --card-pad: 16px;
+  --card-gap: 12px;
+  --section-pad: 32px;
+  /* height taken by the fixed tab bar on phones */
+  --tabbar: 76px;
+
+  /* act 1, October: golden hour */
+  --act-sky: linear-gradient(180deg, #3b2f7a 0%, #8a4fa0 38%, #f2788f 72%, #ffc28a 100%);
+  --act-orb: #ffe7a3;
+  --act-hill-far: #6b4e9e;
+  --act-hill-mid: #9a6fc0;
+}
+
+/* Night Shift: follows the OS unless the visitor picked Day or Night themselves. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="day"]) {
+    color-scheme: dark;
+    --wa-canvas: #1d173f;
+    --wa-band: #251e50;
+    --wa-card: #302868;
+    --wa-well: #1d173f;
+    --wa-text: #fff6e0;
+    --wa-text-2: #bdb6dc;
+    --wa-edge: #0a0716;
+    --wa-plate: #0a0716;
+    --wa-line: #453b85;
+    --wa-chart-under: #fff6e0;
+  }
+}
+:root[data-theme="night"] {
+  color-scheme: dark;
+  --wa-canvas: #1d173f;
+  --wa-band: #251e50;
+  --wa-card: #302868;
+  --wa-well: #1d173f;
+  --wa-text: #fff6e0;
+  --wa-text-2: #bdb6dc;
+  --wa-edge: #0a0716;
+  --wa-plate: #0a0716;
+  --wa-line: #453b85;
+  --wa-chart-under: #fff6e0;
+}
+
+/* act 2, November: blue hour. act 3, December: aurora night. */
+:root[data-act="2"] {
+  --act-sky: linear-gradient(180deg, #141b4d 0%, #27348b 40%, #4f6fd0 75%, #a9c8ff 100%);
+  --act-orb: #fff6e0;
+  --act-hill-far: #2b3a8c;
+  --act-hill-mid: #4259b8;
+}
+:root[data-act="3"] {
+  --act-sky: linear-gradient(180deg, #0b0a24 0%, #151b4f 55%, #23307a 100%);
+  --act-orb: #fff6e0;
+  --act-hill-far: #1a2260;
+  --act-hill-mid: #2a3a8f;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --gutter: 24px;
+  }
+}
+@media (min-width: 1024px) {
+  :root {
+    --gutter: 32px;
+    --card-pad: 20px;
+    --card-gap: 16px;
+    --section-pad: 56px;
+    --tabbar: 0px;
+  }
+}
+
+/* Player colour: put data-player="1..12" on an element and use var(--p), var(--p-ink), var(--p-tint). */
+[data-player] {
+  --p-ink: #17132a;
+  --p-tint: color-mix(in oklch, var(--p) 22%, var(--wa-card));
+  --p-deep: color-mix(in oklch, var(--p) 70%, #17132a);
+}
+[data-player="1"] { --p: var(--color-p1); }
+[data-player="2"] { --p: var(--color-p2); }
+[data-player="3"] { --p: var(--color-p3); }
+[data-player="4"] { --p: var(--color-p4); }
+[data-player="5"] { --p: var(--color-p5); }
+[data-player="6"] { --p: var(--color-p6); --p-ink: #fff6e0; }
+[data-player="7"] { --p: var(--color-p7); --p-ink: #fff6e0; }
+[data-player="8"] { --p: var(--color-p8); }
+[data-player="9"] { --p: var(--color-p9); }
+[data-player="10"] { --p: var(--color-p10); }
+[data-player="11"] { --p: var(--color-p11); }
+[data-player="12"] { --p: var(--color-p12); --p-ink: #fff6e0; }
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    scroll-padding-top: 72px;
+  }
+
+  body {
+    background: var(--color-canvas);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.47;
+    -webkit-tap-highlight-color: transparent;
+    overflow-x: hidden;
+  }
+
+  @media (min-width: 1024px) {
+    body {
+      font-size: 16px;
+    }
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-arcade);
+    outline-offset: 2px;
+  }
+
+  ::selection {
+    background: var(--color-jackpot);
+    color: var(--color-ink);
+  }
+
+  button,
+  [role="button"],
+  summary,
+  label[for] {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  /* ── type ── */
+
+  /* Titan One: titles and shouting. Uppercase, four words at most, never numbers. */
+  .display {
+    font-family: var(--font-display);
+    font-weight: 400;
+    line-height: 0.95;
+    letter-spacing: 0.01em;
+    text-transform: uppercase;
+  }
+  .title-xl {
+    font-size: 32px;
+    line-height: 30px;
+  }
+  .title {
+    font-size: 24px;
+    line-height: 24px;
+  }
+  .title-sm {
+    font-size: 16px;
+    line-height: 16px;
+  }
+  @media (min-width: 1024px) {
+    .title-xl {
+      font-size: 56px;
+      line-height: 52px;
+    }
+    .title {
+      font-size: 32px;
+      line-height: 32px;
+    }
+    .title-sm {
+      font-size: 18px;
+      line-height: 18px;
+    }
+  }
+
+  /* Barlow Condensed: every number on the site. */
+  .num {
+    font-family: var(--font-num);
+    font-weight: 800;
+    font-variant-numeric: tabular-nums lining-nums;
+    letter-spacing: 0.01em;
+    line-height: 1;
+  }
+  .num-hero {
+    font-size: 56px;
+  }
+  .num-xl {
+    font-size: 44px;
+  }
+  .num-lg {
+    font-size: 26px;
+  }
+  .num-md {
+    font-size: 22px;
+    font-weight: 700;
+  }
+  .num-sm {
+    font-size: 15px;
+    font-weight: 600;
+  }
+  @media (min-width: 1024px) {
+    .num-hero {
+      font-size: 96px;
+    }
+    .num-xl {
+      font-size: 64px;
+    }
+    .num-lg {
+      font-size: 30px;
+    }
+    .num-md {
+      font-size: 26px;
+    }
+    .num-sm {
+      font-size: 16px;
+    }
+  }
+
+  .name {
+    font-size: 16px;
+    font-weight: 900;
+    line-height: 20px;
+  }
+  .caption {
+    font-size: 13px;
+    line-height: 18px;
+    color: var(--color-text-2);
+  }
+  .label {
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    line-height: 14px;
+  }
+
+  /* ── surfaces ── */
+
+  /* A card: face, edge, hard shadow. */
+  .plate {
+    background: var(--color-card);
+    color: var(--color-text);
+    border: 3px solid var(--color-edge);
+    border-radius: var(--radius-card);
+    box-shadow: 4px 4px 0 var(--color-plate);
+  }
+  .plate-sm {
+    border-width: 2px;
+    border-radius: var(--radius-tile);
+    box-shadow: 2px 2px 0 var(--color-plate);
+  }
+  .plate-hero {
+    border-width: 4px;
+    border-radius: var(--radius-hero);
+    box-shadow: 6px 6px 0 var(--color-plate);
+  }
+  .pad {
+    padding: var(--card-pad);
+  }
+
+  /* An inset area inside a card. */
+  .well {
+    background: var(--color-well);
+    border: 2px solid var(--color-edge);
+    border-radius: var(--radius-tile);
+  }
+
+  /* ── buttons: the face slides onto its plate when pressed ── */
+
+  .btn {
+    position: relative;
+    display: inline-flex;
+    border-radius: var(--radius-btn);
+    background: var(--color-plate);
+    text-decoration: none;
+    user-select: none;
+    -webkit-user-select: none;
+    touch-action: manipulation;
+  }
+  .btn > .btn-face {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 18px;
+    border: 3px solid var(--color-edge);
+    border-radius: inherit;
+    background: var(--color-card);
+    color: var(--color-text);
+    font-weight: 900;
+    font-size: 15px;
+    line-height: 1.1;
+    transform: translate(-4px, -4px);
+    transition: transform 120ms var(--ease-quick);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .btn:hover > .btn-face {
+      transform: translate(-6px, -6px);
+    }
+  }
+  .btn:active > .btn-face,
+  .btn[aria-pressed="true"] > .btn-face {
+    transform: translate(0, 0);
+  }
+  .btn:disabled,
+  .btn[aria-disabled="true"] {
+    pointer-events: none;
+    opacity: 0.5;
+  }
+  .btn-sm > .btn-face {
+    min-height: 36px;
+    padding: 4px 12px;
+    font-size: 13px;
+    border-width: 2px;
+    transform: translate(-3px, -3px);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .btn-sm:hover > .btn-face {
+      transform: translate(-4px, -4px);
+    }
+  }
+  /* The primary "coin" button: jackpot face, display type. */
+  .btn-coin > .btn-face {
+    min-height: 52px;
+    padding: 10px 24px;
+    background: var(--color-jackpot);
+    color: var(--color-ink);
+    font-family: var(--font-display);
+    font-weight: 400;
+    font-size: 18px;
+    letter-spacing: 0.02em;
+    text-transform: uppercase;
+  }
+  .btn-pow > .btn-face { background: var(--color-pow); color: var(--color-ink); }
+  .btn-arcade > .btn-face { background: var(--color-arcade); color: var(--color-paper); }
+  .btn-go > .btn-face { background: var(--color-go); color: var(--color-ink); }
+  .btn-grape > .btn-face { background: var(--color-grape); color: var(--color-paper); }
+  .btn-ko > .btn-face { background: var(--color-ko); color: var(--color-ink); }
+
+  /* Text-only action. */
+  .link {
+    color: var(--color-arcade);
+    font-weight: 800;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  :root[data-theme="night"] .link { color: var(--color-ice); }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="day"]) .link { color: var(--color-ice); }
+  }
+
+  /* ── chips, stickers, stubs ── */
+
+  .chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 24px;
+    padding: 2px 10px;
+    border: 2px solid var(--color-edge);
+    border-radius: 999px;
+    background: var(--color-card);
+    color: var(--color-text);
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+    line-height: 1.2;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .chip[data-selected="true"] {
+    background: var(--color-arcade);
+    color: var(--color-paper);
+  }
+  button.chip,
+  a.chip {
+    box-shadow: 2px 2px 0 var(--color-plate);
+    transition: transform 120ms var(--ease-quick), box-shadow 120ms var(--ease-quick);
+  }
+  button.chip:active,
+  a.chip:active {
+    transform: translate(2px, 2px);
+    box-shadow: 0 0 0 var(--color-plate);
+  }
+
+  /* A die-cut sticker: bright fill, ink outline, white rim, plate. Add a rotate utility (at most 6 degrees). */
+  .sticker {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 5px 12px;
+    border: 3px solid var(--color-ink);
+    border-radius: 12px;
+    background: var(--color-jackpot);
+    color: var(--color-ink);
+    box-shadow:
+      0 0 0 3px #fff,
+      4px 4px 0 3px var(--color-plate);
+    font-family: var(--font-display);
+    font-weight: 400;
+    line-height: 1;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+
+  /* The ticket stub on anything that does not decide the pot. */
+  .for-fun {
+    display: inline-flex;
+    align-items: center;
+    height: 22px;
+    padding: 0 10px;
+    border-radius: 4px;
+    background: var(--color-grape);
+    color: var(--color-paper);
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    rotate: -3deg;
+    -webkit-mask: radial-gradient(circle 4px at 0 50%, transparent 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 4px at 100% 50%, transparent 98%, #000) right / 51% 100% no-repeat;
+    mask: radial-gradient(circle 4px at 0 50%, transparent 98%, #000) left / 51% 100% no-repeat, radial-gradient(circle 4px at 100% 50%, transparent 98%, #000) right / 51% 100% no-repeat;
+  }
+
+  /* ── textures (CSS only) ── */
+
+  .tx-halftone {
+    background-image: radial-gradient(circle, color-mix(in srgb, var(--color-edge) 10%, transparent) 1.2px, transparent 1.4px);
+    background-size: 8px 8px;
+  }
+  .tx-sunburst {
+    background-image: repeating-conic-gradient(from 0deg, rgb(255 255 255 / 0.07) 0 10deg, transparent 10deg 20deg);
+  }
+  .tx-sunburst-strong {
+    background-image: repeating-conic-gradient(from 0deg, rgb(255 255 255 / 0.28) 0 10deg, transparent 10deg 20deg);
+  }
+  .tx-stripes {
+    background-image: repeating-linear-gradient(-45deg, rgb(23 19 42 / 0.18) 0 8px, transparent 8px 16px);
+  }
+  .tx-checker {
+    background-image: conic-gradient(#17132a 25%, #fff 0 50%, #17132a 0 75%, #fff 0);
+    background-size: 12px 12px;
+  }
+
+  /* ── layout ── */
+
+  /* A page section. Sections alternate canvas and band; each has one accent colour. */
+  .section {
+    position: relative;
+    padding-block: var(--section-pad);
+  }
+  .section-band {
+    background: var(--color-band);
+    border-block: 3px solid var(--color-edge);
+  }
+
+  .wrap {
+    width: 100%;
+    max-width: 1200px;
+    margin-inline: auto;
+    padding-inline: var(--gutter);
+  }
+
+  .stack {
+    display: flex;
+    flex-direction: column;
+    gap: var(--card-gap);
+  }
+
+  /* Below-the-fold sections skip rendering work until they are near the viewport. */
+  .defer {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 480px;
+  }
+
+  /* A horizontally scrolling row with no visible scrollbar. */
+  .scroller {
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    scroll-snap-type: x proximity;
+  }
+  .scroller::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Form fields. */
+  .field {
+    width: 100%;
+    min-height: 44px;
+    padding: 8px 12px;
+    border: 3px solid var(--color-edge);
+    border-radius: var(--radius-btn);
+    background: var(--color-card);
+    color: var(--color-text);
+    font: inherit;
+    font-weight: 700;
+  }
+  .field::placeholder {
+    color: var(--color-text-2);
+    opacity: 0.8;
+  }
+
+  /* Bright faces come last so they win over the default card face of plates, chips and stickers. */
+  .face-jackpot { background: var(--color-jackpot); color: var(--color-ink); }
+  .face-frost { background: var(--color-frost); color: var(--color-ink); }
+  .face-ice { background: var(--color-ice); color: var(--color-ink); }
+  .face-pow { background: var(--color-pow); color: var(--color-ink); }
+  .face-go { background: var(--color-go); color: var(--color-ink); }
+  .face-fire { background: var(--color-fire); color: var(--color-ink); }
+  .face-ko { background: var(--color-ko); color: var(--color-ink); }
+  .face-snow { background: var(--color-snow); color: var(--color-ink); }
+  .face-paper { background: var(--color-paper); color: var(--color-ink); }
+  .face-grape { background: var(--color-grape); color: var(--color-paper); }
+  .face-arcade { background: var(--color-arcade); color: var(--color-paper); }
+  .face-ink { background: var(--color-ink); color: var(--color-paper); }
+  .face-player { background: var(--p); color: var(--p-ink); }
+  /* Secondary text on a bright face stays ink-toned. */
+  :is(.face-jackpot, .face-frost, .face-ice, .face-pow, .face-go, .face-fire, .face-ko, .face-snow, .face-paper) .caption {
+    color: var(--color-ink-2);
+  }
+}
+
+/* ── Paisa's moving parts ── */
+.paisa-body {
+  animation: var(--animate-bob);
+}
+.paisa-eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: var(--animate-blink);
+}
+.paisa-walk .paisa-leg-l {
+  transform-box: view-box;
+  transform-origin: 48px 104px;
+  animation: var(--animate-walk-a);
+}
+.paisa-walk .paisa-leg-r {
+  transform-box: view-box;
+  transform-origin: 72px 104px;
+  animation: var(--animate-walk-b);
+}
+.paisa-tail {
+  transform-box: fill-box;
+  transform-origin: top center;
+  animation: var(--animate-flutter);
+}
+
+/* Split-flap tiles: the new digit swings down from the hinge. */
+.flip-in {
+  transform-origin: 50% 0;
+  animation: flap 0.26s var(--ease-quick) both;
+  backface-visibility: hidden;
+}
+@keyframes flap {
+  from {
+    transform: rotateX(-88deg);
+    opacity: 0.4;
+  }
+}
+
+/* NumberFlow inherits the numeral face. */
+number-flow-react {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums lining-nums;
+  --number-flow-mask-height: 0.15em;
+}
+
+/* Loops stop when their scene is off-screen, when Chill Mode is on, and for reduced motion. */
+[data-paused="true"],
+[data-paused="true"] * {
+  animation-play-state: paused !important;
+}
+:root[data-calm="true"] *,
+:root[data-calm="true"] *::before,
+:root[data-calm="true"] *::after {
+  animation: none !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
 }
