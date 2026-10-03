@@ -5,6 +5,7 @@ import { startTransition, useActionState, useId, useRef, type FormEvent } from "
 import { logWorkoutAction, type ActionState } from "@/app/actions";
 import { Icon } from "@/components/kit/Icon";
 import { Button } from "@/components/kit/ui";
+import { attempt } from "@/lib/attempt";
 
 import { ActionMessage } from "./ActionMessage";
 
@@ -23,7 +24,7 @@ export function WorkoutForm({ types, days, canSubmit, demo }: WorkoutFormProps) 
   const form = useRef<HTMLFormElement>(null);
   const ids = useId();
   const [state, dispatch, pending] = useActionState<ActionState | null, FormData>(async (_previous, data) => {
-    const result = await logWorkoutAction(null, data);
+    const result = await attempt(() => logWorkoutAction(null, data));
     if (result.ok) form.current?.reset();
     return result;
   }, null);

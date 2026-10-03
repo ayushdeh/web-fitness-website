@@ -1,3 +1,5 @@
+import { useId } from "react";
+
 export type PaisaMood = "smug" | "hype" | "panic" | "wink" | "sleepy" | "ko";
 
 interface PaisaProps {
@@ -104,6 +106,8 @@ function Face({ mood }: { mood: PaisaMood }) {
  * just ahead of whoever is leading, dressed for the month.
  */
 export function Paisa({ mood = "smug", act = 1, size = 120, walking = false, flag = false, flip = false, className }: PaisaProps) {
+  // Several Paisas share a page, and one of them may be hidden: each needs its own gradient.
+  const cape = `${useId()}cape`;
   return (
     <svg
       viewBox="-6 -8 140 160"
@@ -116,17 +120,19 @@ export function Paisa({ mood = "smug", act = 1, size = 120, walking = false, fla
       role="img"
       aria-label="Paisa, the jackpot coin"
     >
-      <defs>
-        <linearGradient id="paisa-cape" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor="#2ed47a" />
-          <stop offset="0.5" stopColor="#6cc4ff" />
-          <stop offset="1" stopColor="#7a5cff" />
-        </linearGradient>
-      </defs>
+      {act === 3 && (
+        <defs>
+          <linearGradient id={cape} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stopColor="#2ed47a" />
+            <stop offset="0.5" stopColor="#6cc4ff" />
+            <stop offset="1" stopColor="#7a5cff" />
+          </linearGradient>
+        </defs>
+      )}
 
       <ellipse cx="60" cy="142" rx="30" ry="5" fill={INK} opacity="0.18" />
 
-      {act === 3 && <path d="M30 50C4 70 0 110 14 132L40 120C30 100 34 76 46 60Z" fill="url(#paisa-cape)" stroke={INK} strokeWidth="4" />}
+      {act === 3 && <path d="M30 50C4 70 0 110 14 132L40 120C30 100 34 76 46 60Z" fill={`url(#${cape})`} stroke={INK} strokeWidth="4" />}
 
       <g className="paisa-leg-l">
         <path d="M48 104L44 130" stroke={INK} strokeWidth="8" />

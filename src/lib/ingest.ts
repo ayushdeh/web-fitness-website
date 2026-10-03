@@ -256,12 +256,14 @@ function parseHcWebhook(body: Json): ParsedPayload {
     const count = num(record.count);
     if (startMs === null || endMs === null || count === null || endMs < startMs) continue;
     // Health Connect marks hand-typed records (recording method 3, "manual entry"). Those never count.
-    const method = String(record.recording_method ?? record.recordingMethod ?? "").toLowerCase();
+    // The app's full-resolution records carry these under "metadata"; older builds had them at the top level.
+    const meta = isObject(record.metadata) ? record.metadata : {};
+    const method = String(record.recording_method ?? record.recordingMethod ?? meta.recording_method ?? meta.recordingMethod ?? "").toLowerCase();
     if (method === "3" || method.includes("manual")) {
       typedIn++;
       continue;
     }
-    const origin = record.data_origin ?? record.dataOrigin ?? record.source;
+    const origin = record.data_origin ?? record.dataOrigin ?? meta.data_origin ?? meta.dataOrigin ?? record.source;
     // Health Connect records carry no local offset here, so the day is taken in IST.
     out.buckets.push({ startMs, endMs, day: istDay(startMs), steps: Math.round(count), origin: origin ? String(origin).slice(0, 120) : null });
   }

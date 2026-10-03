@@ -7,7 +7,7 @@ import { Num } from "@/components/kit/Num";
 import { Paisa } from "@/components/kit/Paisa";
 import { StickerAvatar } from "@/components/kit/StickerAvatar";
 import { Button, ForFun, RankPlate } from "@/components/kit/ui";
-import { coachFor, paisaMoodFor, type HuntStatus, type Rivalry } from "@/lib/coach";
+import { coachFor, paisaMoodFor, resultLine, type HuntStatus, type Rivalry } from "@/lib/coach";
 import { compactSteps, formatSteps } from "@/lib/format";
 import type { Season } from "@/lib/game";
 import { playerById } from "@/lib/league";
@@ -71,7 +71,7 @@ function WhoAreYou({ season }: { season: Season }) {
     : !anySteps
       ? "No steps on the board yet. The first sync takes the lead."
       : league.phase === "finished"
-        ? `${leader.participant.name} took the jackpot with ${formatSteps(leader.total)} steps.`
+        ? `${resultLine(league)} on ${formatSteps(leader.total)} steps.`
         : second
           ? `${leader.participant.name} leads by ${formatSteps(leader.total - second.total)}.`
           : `${leader.participant.name} leads with ${formatSteps(leader.total)}.`;

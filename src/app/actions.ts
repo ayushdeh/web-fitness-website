@@ -59,6 +59,12 @@ function text(form: FormData, name: string): string {
   return String(form.get(name) ?? "").trim();
 }
 
+/** A step count as typed: digits, with commas or spaces allowed as separators. An empty field is not zero. */
+function stepCount(form: FormData, name: string): number {
+  const digits = text(form, name).replace(/[,\s]/g, "");
+  return /^\d{1,6}$/.test(digits) ? Number(digits) : NaN;
+}
+
 function refreshEverything() {
   revalidatePath("/", "layout");
 }
@@ -70,7 +76,7 @@ export async function logStepsAction(_previous: ActionState | null, form: FormDa
   const participantId = await getViewerId();
   if (!participantId) return { ok: false, message: "Open your personal join link first so we know who you are." };
   const day = text(form, "day");
-  const steps = Number(text(form, "steps").replace(/[,\s]/g, ""));
+  const steps = stepCount(form, "steps");
   if (!isDay(day)) return { ok: false, message: "Pick a day." };
   if (!Number.isFinite(steps)) return { ok: false, message: "Enter your step count as a number." };
 
@@ -233,14 +239,17 @@ export async function adminSetDayAction(_previous: ActionState | null, form: For
   if (!hasDatabase()) return SAMPLE_MODE;
   const participantId = text(form, "participantId");
   const day = text(form, "day");
-  const steps = Number(text(form, "steps").replace(/[,\s]/g, ""));
+  const steps = stepCount(form, "steps");
   const note = text(form, "note").slice(0, 200);
-  if (!participantId || !isDay(day) || !Number.isFinite(steps)) return { ok: false, message: "Participant, day and steps are all needed." };
+  if (!participantId || !isDay(day)) return { ok: false, message: "Participant, day and steps are all needed." };
+  if (!Number.isFinite(steps)) return { ok: false, message: "Enter the step count as a number." };
   if (!note) return { ok: false, message: "Add a short reason. It goes in the public ledger." };
   const result = await writeDays(participantId, [{ day, steps }], "admin", "admin", { verified: true, note });
   if (result.skipped.length) return { ok: false, message: `Not saved: ${SKIP_REASONS[result.skipped[0].reason]}.` };
   refreshEverything();
-  return { ok: true, message: `Set ${day} to ${result.written[0].steps.toLocaleString("en-IN")} steps and marked it verified.` };
+  // A day still being walked is never frozen: phones keep updating it until midnight.
+  const over = day < istDay(Date.now());
+  return { ok: true, message: `Set ${day} to ${result.written[0].steps.toLocaleString("en-IN")} steps${over ? " and marked it verified" : ". Today can be verified after midnight IST"}.` };
 }
 
 export async function verifyDaysAction(_previous: ActionState | null, form: FormData): Promise<ActionState> {

@@ -11,6 +11,7 @@ import { MoneyCoin } from "@/components/kit/glyphs";
 import { spring } from "@/components/kit/motion";
 import { Sfx } from "@/components/kit/Sfx";
 import { Button, Empty } from "@/components/kit/ui";
+import { attempt, UNREACHABLE } from "@/lib/attempt";
 import { formatSteps, signed } from "@/lib/format";
 
 import { applyKey, cleanDigits, impactOf, nameList, type PadKey, type Standing } from "./impact";
@@ -83,8 +84,8 @@ export function LogSteps({ viewer, standings, days, unavailable, closedReason, a
 
   const [outcome, dispatch, pending] = useActionState<Outcome | null, FormData>(async (previous, data) => {
     // The coin needs a moment to reach the slot before anything celebrates.
-    const [result] = await Promise.all([logStepsAction(null, data), new Promise((landed) => setTimeout(landed, calm ? 0 : COIN_DROP_MS + 40))]);
-    const sample = demo && !result.ok;
+    const [result] = await Promise.all([attempt(() => logStepsAction(null, data)), new Promise((landed) => setTimeout(landed, calm ? 0 : COIN_DROP_MS + 40))]);
+    const sample = demo && !result.ok && result !== UNREACHABLE;
     if (result.ok || sample) {
       const box = slot.current?.getBoundingClientRect();
       void celebrate("snow", box ? { x: (box.left + box.width / 2) / window.innerWidth, y: (box.top + box.height / 2) / window.innerHeight } : undefined);

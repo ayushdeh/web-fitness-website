@@ -84,6 +84,40 @@ test("hours cut on a new time zone's grid replace the old grid's, so a trip does
   assert.equal(total(store), 3400, "Health says 3,400; the old code stored 6,400");
 });
 
+test("a watch's finer records win over the phone's coarse one, whichever arrives first", () => {
+  const phone = slice("2026-10-20T05:00:00Z", "2026-10-20T05:30:00Z", 900, "phone");
+  const watch = [
+    slice("2026-10-20T05:00:00Z", "2026-10-20T05:10:00Z", 500, "watch"),
+    slice("2026-10-20T05:10:00Z", "2026-10-20T05:20:00Z", 450, "watch"),
+    slice("2026-10-20T05:20:00Z", "2026-10-20T05:30:00Z", 430, "watch"),
+  ];
+  assert.equal(total(apply([], [phone, ...watch])), 1380, "together");
+  assert.equal(total(apply(apply([], [phone]), watch)), 1380, "phone first, watch later");
+  assert.equal(total(apply(apply([], watch), [phone])), 1380, "watch first, phone later");
+
+  // Finer records that add up to less than the coarse one change nothing.
+  const quiet = watch.map((s) => ({ ...s, steps: 200 }));
+  assert.equal(total(apply(apply([], [phone]), quiet)), 900);
+  // One finer record on its own is still a re-send of something already counted.
+  assert.equal(total(apply(apply([], [phone]), [watch[0]])), 900);
+});
+
+test("a small record that only partly overlaps never displaces a larger stored one", () => {
+  // A five-minute record across the edge of a full hour.
+  let store = apply([], [slice("2026-10-20T06:00:00Z", "2026-10-20T07:00:00Z", 5000)]);
+  store = apply(store, [slice("2026-10-20T06:58:00Z", "2026-10-20T07:03:00Z", 100)]);
+  assert.equal(total(store), 5000);
+
+  // HC Webhook last synced at 20:00 IST; two days later the look-back window clips that day to its evening.
+  const midnight = "2026-10-19T18:30:00Z";
+  store = apply([], [slice(midnight, "2026-10-20T14:30:00Z", 8000)]);
+  store = apply(store, [slice("2026-10-20T12:30:00Z", "2026-10-20T18:30:00Z", 1500)]);
+  assert.equal(total(store), 8000, "the evening clip does not replace the day so far");
+  // The closed day in full still supersedes it.
+  store = apply(store, [slice(midnight, "2026-10-20T18:30:00Z", 9500)]);
+  assert.equal(total(store), 9500);
+});
+
 test("an empty slice never removes a real count, and a re-send is harmless", () => {
   const hour = slice("2026-10-20T05:30:00Z", "2026-10-20T06:30:00Z", 1200);
   let store = apply([], [hour]);

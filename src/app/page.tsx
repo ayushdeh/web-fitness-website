@@ -1,6 +1,5 @@
 import { cookies } from "next/headers";
 
-import { HomeRefresher } from "@/components/home/HomeRefresher";
 import { INTRO_COOKIE, JackpotMarquee } from "@/components/home/JackpotMarquee";
 import { Leaderboard } from "@/components/home/Leaderboard";
 import { buildLeaderboard } from "@/components/home/LeaderModel";
@@ -26,8 +25,6 @@ export default async function Home() {
 
   return (
     <>
-      <HomeRefresher />
-
       <section className="section !pt-4 lg:!pt-8">
         <div className="wrap">
           <JackpotMarquee season={season} viewerId={viewerId} introSeen={introSeen} />

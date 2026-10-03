@@ -3,6 +3,7 @@ import { Barlow_Condensed, Nunito, Titan_One } from "next/font/google";
 import { cookies } from "next/headers";
 import { after } from "next/server";
 
+import { LiveRefresher } from "@/components/shell/LiveRefresher";
 import { TabBar } from "@/components/shell/Nav";
 import { Providers } from "@/components/shell/Providers";
 import { BrandBar, Footer, Scorebug } from "@/components/shell/Shell";
@@ -57,6 +58,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
           <main className="flex-1">{children}</main>
           <Footer season={season} viewerId={viewerId} theme={theme} demoDay={preview} />
           <TabBar snow={season.act >= 2} />
+          <LiveRefresher />
         </Providers>
       </body>
     </html>

@@ -96,13 +96,15 @@ test("HC Webhook: records are bucketed into IST days and typed-in records are dr
       { count: 500, start_time: "2026-10-02T18:00:00.000Z", end_time: "2026-10-02T18:29:00.000Z" }, // 23:30 IST on the 2nd
       { count: 700, start_time: "2026-10-02T18:31:00.000Z", end_time: "2026-10-02T19:00:00.000Z" }, // 00:01 IST on the 3rd
       { count: 9999, start_time: "2026-10-03T05:00:00.000Z", end_time: "2026-10-03T05:10:00.000Z", recording_method: "MANUAL_ENTRY" },
+      // Full-resolution records nest the same flag under "metadata".
+      { count: 8888, start_time: "2026-10-03T06:00:00.000Z", end_time: "2026-10-03T06:10:00.000Z", metadata: { recording_method: 3, data_origin: "com.example.notes" } },
     ],
     exercise: [{ type: "EXERCISE_TYPE_RUNNING", start_time: "2026-10-03T01:00:00.000Z", end_time: "2026-10-03T01:30:00.000Z", duration_seconds: 1800, distance_meters: 5020 }],
   });
   assert.equal(parsed.format, "hc-webhook");
   assert.equal(parsed.source, "health-connect");
   assert.deepEqual(parsed.buckets.map((b) => [b.day, b.steps]), [["2026-10-02", 500], ["2026-10-03", 700]]);
-  assert.match(parsed.notes.join(" "), /Ignored 1 manually entered/);
+  assert.match(parsed.notes.join(" "), /Ignored 2 manually entered/);
   assert.deepEqual(parsed.workouts.map((w) => [w.type, w.name, w.durationMin, w.distanceKm]), [["run", "Running", 30, 5]]);
 });
 

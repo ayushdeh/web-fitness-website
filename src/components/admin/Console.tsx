@@ -307,7 +307,12 @@ export function Console({ season, entries, changes, suspects, connections, setup
                         </span>
                       </div>
                       <p className="caption">{flag.workouts.length ? nums(`Workouts recorded that day: ${flag.workouts.join(", ")}.`) : "No workout recorded that day. Ask for an hourly screenshot."}</p>
-                      {!flag.verified && <VerifyFlagForm participantId={flag.participant.id} day={flag.day} />}
+                      {!flag.verified &&
+                        (flag.day < league.today ? (
+                          <VerifyFlagForm participantId={flag.participant.id} day={flag.day} />
+                        ) : (
+                          <p className="caption">Today is still being walked. It can be verified after midnight IST.</p>
+                        ))}
                     </li>
                   ))}
                 </ul>

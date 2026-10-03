@@ -4,6 +4,7 @@ import { startTransition, useActionState, useId, type FormEvent } from "react";
 
 import { updateProfileAction, type ActionState } from "@/app/actions";
 import { Button } from "@/components/kit/ui";
+import { attempt } from "@/lib/attempt";
 
 import { ActionMessage } from "./ActionMessage";
 
@@ -16,7 +17,7 @@ interface ProfileFormProps {
 /** Edits the two things a player owns about their card: the tagline and the declared step source. */
 export function ProfileForm({ tagline, device, demo }: ProfileFormProps) {
   const ids = useId();
-  const [state, dispatch, pending] = useActionState<ActionState | null, FormData>(updateProfileAction, null);
+  const [state, dispatch, pending] = useActionState<ActionState | null, FormData>((_previous, data) => attempt(() => updateProfileAction(null, data)), null);
 
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();

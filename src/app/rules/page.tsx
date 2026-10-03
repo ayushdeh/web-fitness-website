@@ -262,7 +262,7 @@ export default async function RulesPage() {
                 <Points>
                   <Point>A day is a calendar day in India time (IST), midnight to midnight, wherever you happen to be walking.</Point>
                   <Point>
-                    Travelling? Hourly counts are filed by their exact time in India. A phone that only sends whole-day totals has each one filed under the India day that holds most of it, so tell the organiser before a long trip.
+                    Travelling? Hourly counts are filed by their exact time in India. A phone that only sends whole-day totals has each one filed under the India day that holds most of it, so tell the organiser before a long trip. Anyone abroad on the last day has their final day checked against an hour-by-hour screenshot before the pot is paid.
                   </Point>
                   <Point>
                     A day locks <N>{lock}</N> days after it ends. After that, only the organiser can change it. Until then a phone can add steps to it (a watch uploading late) but cannot take any away.

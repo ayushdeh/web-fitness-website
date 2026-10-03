@@ -114,6 +114,16 @@ export function ensureSchema(): Promise<void> {
   return schemaReady;
 }
 
+/** A one-row query: is the database answering? Asked before a background refresh re-renders a page. */
+export async function databaseAlive(): Promise<boolean> {
+  try {
+    await sql()`select 1`;
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 function iso(value: unknown): string {
   return value instanceof Date ? value.toISOString() : new Date(String(value)).toISOString();
 }

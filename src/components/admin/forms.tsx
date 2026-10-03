@@ -15,6 +15,7 @@ import {
 } from "@/app/actions";
 import { Button } from "@/components/kit/ui";
 import { nums } from "@/components/rules/Ticket";
+import { attempt } from "@/lib/attempt";
 import { formatSteps } from "@/lib/format";
 
 import type { PlayerOption, VerifyDay } from "./types";
@@ -22,6 +23,16 @@ import type { PlayerOption, VerifyDay } from "./types";
 /* The organiser's forms. Each one posts to a Server Action and shows what came back. */
 
 type State = ActionState | null;
+
+/** Wraps a Server Action for useActionState, so a failed request shows as a message instead of taking the page down. */
+const safe = (action: (previous: State, form: FormData) => Promise<ActionState>) => (_previous: State, form: FormData) => attempt(() => action(null, form));
+
+const login = safe(adminLoginAction);
+const addParticipant = safe(addParticipantAction);
+const rotateKey = safe(rotateKeyAction);
+const removeParticipant = safe(removeParticipantAction);
+const verifyDays = safe(verifyDaysAction);
+const syncNow = safe(syncNowAction);
 
 /* ───────────────────────────── shared pieces ───────────────────────────── */
 
@@ -112,7 +123,7 @@ function Result({ state }: { state: State }) {
 /* ───────────────────────────── sign in ───────────────────────────── */
 
 export function LoginForm() {
-  const [state, action, pending] = useActionState<State, FormData>(adminLoginAction, null);
+  const [state, action, pending] = useActionState<State, FormData>(login, null);
   const id = useId();
   return (
     <form action={action} className="stack !gap-4">
@@ -134,7 +145,7 @@ export function LoginForm() {
 const DEVICES = ["Apple Watch", "iPhone (Apple Health)", "Fitbit", "Pixel Watch", "Android phone (Health Connect)", "Garmin"];
 
 export function AddPlayerForm() {
-  const [state, action, pending] = useActionState<State, FormData>(addParticipantAction, null);
+  const [state, action, pending] = useActionState<State, FormData>(addParticipant, null);
   const id = useId();
   return (
     <form action={action} className="stack !gap-4">
@@ -165,8 +176,8 @@ export function AddPlayerForm() {
 
 /** Per-player tools, folded away until needed: a fresh join link, and removal behind a typed confirmation. */
 export function PlayerActions({ id, name }: PlayerOption) {
-  const [rotated, rotate, rotating] = useActionState<State, FormData>(rotateKeyAction, null);
-  const [removed, remove, removing] = useActionState<State, FormData>(removeParticipantAction, null);
+  const [rotated, rotate, rotating] = useActionState<State, FormData>(rotateKey, null);
+  const [removed, remove, removing] = useActionState<State, FormData>(removeParticipant, null);
   const [typed, setTyped] = useState("");
   const confirmId = useId();
   return (
@@ -234,7 +245,7 @@ export function CorrectDayForm({ players, minDay, maxDay, maxSteps }: CorrectDay
   const [note, setNote] = useState("");
   // After a save the player and day stay put (corrections often come in runs); the number and reason clear.
   const [state, dispatch, pending] = useActionState<State, FormData>(async (_previous, form) => {
-    const result = await adminSetDayAction(null, form);
+    const result = await attempt(() => adminSetDayAction(null, form));
     if (result.ok) {
       setSteps("");
       setNote("");
@@ -268,7 +279,7 @@ export function CorrectDayForm({ players, minDay, maxDay, maxSteps }: CorrectDay
           name="steps"
           type="text"
           inputMode="numeric"
-          pattern="[0-9, ]{1,9}"
+          pattern="\s*[0-9][0-9, ]{0,8}"
           required
           autoComplete="off"
           value={steps}
@@ -301,7 +312,7 @@ export function VerifyDaysForm({ players, daysByPlayer }: VerifyDaysFormProps) {
   const [playerId, setPlayerId] = useState(players[0]?.id ?? "");
   const [selected, setSelected] = useState<string[]>([]);
   const [state, dispatch, pending] = useActionState<State, FormData>(async (_previous, form) => {
-    const result = await verifyDaysAction(null, form);
+    const result = await attempt(() => verifyDaysAction(null, form));
     if (result.ok) setSelected([]);
     return result;
   }, null);
@@ -389,7 +400,7 @@ export function VerifyDaysForm({ players, daysByPlayer }: VerifyDaysFormProps) {
 
 /** One-tap "I have seen the proof" for a flagged day. */
 export function VerifyFlagForm({ participantId, day }: { participantId: string; day: string }) {
-  const [state, action, pending] = useActionState<State, FormData>(verifyDaysAction, null);
+  const [state, action, pending] = useActionState<State, FormData>(verifyDays, null);
   return (
     <form action={action} className="stack !gap-2">
       <input type="hidden" name="participantId" value={participantId} />
@@ -409,7 +420,7 @@ export function VerifyFlagForm({ participantId, day }: { participantId: string; 
 /* ───────────────────────────── Google Health ───────────────────────────── */
 
 export function SyncNowForm({ disabled }: { disabled: boolean }) {
-  const [state, action, pending] = useActionState<State, FormData>(syncNowAction, null);
+  const [state, action, pending] = useActionState<State, FormData>(syncNow, null);
   return (
     <form action={action} className="stack !gap-3">
       <div className="pl-1 pt-1">

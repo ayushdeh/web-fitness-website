@@ -30,6 +30,10 @@ function covers(outer: Slice, inner: Slice): boolean {
   return outer.startMs <= inner.startMs && outer.endMs >= inner.endMs;
 }
 
+function hourLong(slice: Slice): boolean {
+  return Math.round(slice.endMs - slice.startMs) === 3_600_000;
+}
+
 /**
  * Makes one payload consistent with itself.
  *
@@ -68,17 +72,32 @@ export function settle(incoming: Slice[]): Slice[] {
  * slices they replace. `incoming` must already be settled.
  *
  * - Same interval as a stored slice: written (the database keeps the newer value, never a zero over a count).
- * - A stored slice already covers it with at least as many steps: dropped. This is a re-send of
- *   something older, or the clipped first day of a 48-hour look-back window.
- * - Otherwise it replaces every stored slice it overlaps. A newer "midnight until now" total
- *   supersedes the earlier one; hours cut on a new time zone's grid replace the old grid's.
+ * - Overlapping stored slices: the larger side is kept, as in settle(). So a newer "midnight
+ *   until now" total supersedes the earlier one; a re-send of something older, the clipped
+ *   first day of a 48-hour look-back window, or a stray five-minute record across the edge
+ *   of a full hour changes nothing.
+ * - A stored slice that covers several incoming ones adding up to more than it holds (a watch's
+ *   finer records arriving after the phone's coarse one) gives way to them, so the order of
+ *   arrival does not matter.
+ * - Whole hours against whole hours is the one case where the newer side wins whatever the
+ *   counts: Health Auto Export re-cuts a day on the new time zone's grid after a trip.
  * - An empty slice never removes a real count.
  */
 export function reconcile(incoming: Slice[], stored: Slice[]): { write: Slice[]; remove: Slice[] } {
   const write: Slice[] = [];
   const remove = new Map<string, Slice>();
-  // Stored slices that an earlier incoming slice has already displaced no longer count as stored.
+  // Stored slices that have been displaced no longer count as stored.
   const alive = new Map(stored.map((slice) => [sliceKey(slice), slice]));
+
+  // Stored slices that lose to the combined count of the incoming slices inside them.
+  for (const kept of stored) {
+    const key = sliceKey(kept);
+    const inside = incoming.filter((slice) => sliceKey(slice) !== key && covers(kept, slice));
+    if (inside.length > 1 && inside.reduce((sum, slice) => sum + slice.steps, 0) > kept.steps) {
+      remove.set(key, kept);
+      alive.delete(key);
+    }
+  }
 
   for (const slice of incoming) {
     const key = sliceKey(slice);
@@ -88,7 +107,8 @@ export function reconcile(incoming: Slice[], stored: Slice[]): { write: Slice[];
       continue;
     }
     if (slice.steps === 0) continue;
-    if (rivals.some((kept) => covers(kept, slice) && kept.steps >= slice.steps)) continue;
+    const regrid = hourLong(slice) && rivals.every(hourLong);
+    if (!regrid && slice.steps <= rivals.reduce((sum, kept) => sum + kept.steps, 0)) continue;
     for (const rival of rivals) {
       const rivalKey = sliceKey(rival);
       remove.set(rivalKey, rival);

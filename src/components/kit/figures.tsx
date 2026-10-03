@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 
 import { badgeDef, type BossDef, type Rarity } from "@/lib/game";
 import { playerNumber } from "@/lib/identity";
@@ -73,6 +73,7 @@ export function BadgeSticker({ id, earned, progress = 0, size = 72, className }:
   const def = badgeDef(id);
   const frame = FRAME[def.rarity];
   const face = FACE[def.rarity];
+  const holo = `${useId()}holo`;
   return (
     <span className={`relative inline-flex shrink-0 items-center justify-center ${className ?? ""}`} style={{ width: size, height: size }} role="img" aria-label={`${def.name}${earned ? "" : " (locked)"}`}>
       <svg viewBox="0 0 96 96" className="absolute inset-0 overflow-visible" strokeLinejoin="round" aria-hidden="true">
@@ -86,14 +87,14 @@ export function BadgeSticker({ id, earned, progress = 0, size = 72, className }:
             {def.rarity === "legendary" && (
               <>
                 {/* Holo foil, not gold: gold means money. */}
-                <linearGradient id="badge-holo" x1="0" y1="0" x2="1" y2="1">
+                <linearGradient id={holo} x1="0" y1="0" x2="1" y2="1">
                   <stop offset="0" stopColor="#ff5da2" />
                   <stop offset="0.35" stopColor="#ffb86b" />
                   <stop offset="0.6" stopColor="#2ed47a" />
                   <stop offset="0.8" stopColor="#6cc4ff" />
                   <stop offset="1" stopColor="#7a5cff" />
                 </linearGradient>
-                <circle cx="48" cy="48" r="30" fill="url(#badge-holo)" stroke={INK} strokeWidth="2" />
+                <circle cx="48" cy="48" r="30" fill={`url(#${holo})`} stroke={INK} strokeWidth="2" />
                 <circle cx="48" cy="48" r="23" fill="#fff6e0" opacity="0.9" />
               </>
             )}
