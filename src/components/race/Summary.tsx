@@ -17,7 +17,7 @@ export function Summary({ racers }: { racers: Racer[] }) {
   }
 
   const tile = "plate plate-sm flex min-w-0 flex-col gap-1 p-2 sm:p-3";
-  const figure = "num text-[20px] sm:text-[22px] lg:text-[26px]";
+  const figure = "num text-[length:clamp(16px,5vw,20px)] sm:text-[22px] lg:text-[26px]";
   const sub = "caption flex min-h-5 min-w-0 items-center gap-1";
 
   return (

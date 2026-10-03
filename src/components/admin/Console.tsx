@@ -331,7 +331,7 @@ export function Console({ season, entries, changes, suspects, connections, setup
                       <li key={`${hour.participantId}:${hour.startAt}`} className="flex items-center justify-between gap-3 border-b-2 border-line px-3 py-2.5 last:border-b-0">
                         <div className="min-w-0">
                           <Who participant={people.get(hour.participantId)} id={hour.participantId} />
-                          <p className="caption mt-1 truncate">
+                          <p className="caption mt-1 [overflow-wrap:anywhere] lg:truncate">
                             {nums(`${formatDayLong(hour.day)}, from ${two(at.hour)}:${two(at.minute)}`)}
                             {hour.origin ? ` · ${hour.origin}` : ""}
                           </p>

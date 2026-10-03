@@ -57,11 +57,11 @@ interface Outcome extends ActionState {
   sample: boolean;
 }
 
-/** How the day picker lays out for a given number of open days: a row where it fits, two rows on phones for four. */
+/** How the day picker lays out for a given number of open days: a row where it fits, two rows on phones for four (and for three under 360px). */
 const PICKER_COLUMNS: Record<number, string> = {
   1: "grid-cols-1",
   2: "grid-cols-2",
-  3: "grid-cols-3",
+  3: "grid-cols-2 min-[360px]:grid-cols-3",
   4: "grid-cols-2 sm:grid-cols-4",
 };
 

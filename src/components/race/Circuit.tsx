@@ -33,7 +33,7 @@ import { isCalm, useCalm } from "./useCalm";
 const COLS = "grid grid-cols-[var(--col-l)_minmax(0,1fr)_var(--col-r)]";
 /** Sizes: 44px lanes and 48px sleds on phones, 52px lanes and 64px sleds from 1024px. */
 const SIZES =
-  "[--col-l:72px] [--col-r:62px] [--lane-h:44px] [--pad-l:28px] [--pad-r:56px] [--sled:48px] [--paisa-x:28px] lg:[--col-l:168px] lg:[--col-r:96px] lg:[--lane-h:52px] lg:[--pad-l:44px] lg:[--pad-r:64px] lg:[--sled:64px] lg:[--paisa-x:56px]";
+  "[--col-l:72px] [--col-r:62px] [--lane-h:44px] [--pad-l:28px] [--pad-r:56px] [--sled:48px] [--paisa-x:22px] lg:[--col-l:168px] lg:[--col-r:96px] lg:[--lane-h:52px] lg:[--pad-l:44px] lg:[--pad-r:64px] lg:[--sled:64px] lg:[--paisa-x:56px]";
 /** The plot: the part of the track cell that the visible stretch of the race maps onto. */
 const PLOT = "absolute left-[var(--pad-l)] right-[var(--pad-r)] block";
 
@@ -98,6 +98,11 @@ export function Circuit({ view, summary }: { view: RaceView; summary: ReactNode 
   const settled = useMemo(() => frameAt(series, day, camera === "full" ? 1 : 0), [series, day, camera]);
   const ticks = useMemo(() => niceTicks(settled.lo, settled.hi).filter((value) => value >= 0), [settled]);
   const tickStep = ticks.length > 1 ? ticks[1] - ticks[0] : 1000;
+  // On phones under 390px the ruler has room for a label about every two thirds of its width; up to 640px, twice as many.
+  const labelEvery = Math.max(1, Math.ceil((0.65 * (settled.hi - settled.lo)) / tickStep));
+  const labelEveryWide = Math.max(1, Math.ceil(labelEvery / 2));
+  // Until somebody has a step, the first lane is only first in the alphabet.
+  const started = settled.values.some((value) => value > 0);
 
   const lastDay = useRef(n);
   const followLive = useRef(true);
@@ -240,26 +245,27 @@ export function Circuit({ view, summary }: { view: RaceView; summary: ReactNode 
           />
           {n >= 1 &&
             (calm ? (
-              <>
+              <div className="flex shrink-0 items-center gap-2 lg:gap-3">
                 <Button onClick={() => seek(day - 1, true)} disabled={day <= 1} aria-label="Previous day">
                   <ChevronLeft size={18} strokeWidth={3} aria-hidden="true" />
                 </Button>
                 <Button onClick={() => seek(day + 1, true)} disabled={day >= n} aria-label="Next day">
                   <ChevronRight size={18} strokeWidth={3} aria-hidden="true" />
                 </Button>
-              </>
+              </div>
             ) : (
-              <>
+              <div className="flex shrink-0 items-center gap-2 lg:gap-3">
                 <Button tone="arcade" onClick={togglePlay} aria-label={playing ? "Pause the replay" : "Replay the season"}>
                   {playing ? <Pause size={16} strokeWidth={3} aria-hidden="true" /> : <Play size={16} strokeWidth={3} aria-hidden="true" />}
-                  {playing ? "Pause" : "Replay"}
+                  {/* Under 370px the pause button and the speed chip only share a row without the word. */}
+                  {playing ? <span className="max-[369px]:sr-only">Pause</span> : "Replay"}
                 </Button>
                 {playing && (
                   <button type="button" className="chip num relative !min-h-9 !px-3 !text-[15px] after:absolute after:-inset-y-1 after:inset-x-0" onClick={toggleSpeed} aria-label={`Replay speed ${speed}x. Tap to switch to ${speed === 1 ? 2 : 1}x`}>
                     {speed}x
                   </button>
                 )}
-              </>
+              </div>
             ))}
         </div>
       </div>
@@ -277,7 +283,14 @@ export function Circuit({ view, summary }: { view: RaceView; summary: ReactNode 
                 </motion.svg>
                 <span className={`${PLOT} inset-y-0`}>
                   {ticks.map((value) => (
-                    <Tick key={value} value={value} label={axisLabel(value, tickStep)} quiet={ticks.length > 3 && Math.round(value / tickStep) % 2 !== 0} frame={frame} />
+                    <Tick
+                      key={value}
+                      value={value}
+                      label={axisLabel(value, tickStep)}
+                      quietNarrow={Math.round(value / tickStep) % labelEvery !== 0}
+                      quietWide={Math.round(value / tickStep) % labelEveryWide !== 0}
+                      frame={frame}
+                    />
                   ))}
                 </span>
               </span>
@@ -296,7 +309,7 @@ export function Circuit({ view, summary }: { view: RaceView; summary: ReactNode 
                   ))}
                   <span className={`${PLOT} inset-y-0`}>
                     {GATES.map((gate) => (
-                      <Gate key={gate} value={gate} frame={frame} />
+                      <Gate key={gate} value={gate} frame={frame} quiet={camera === "full" && gate % 500_000 !== 0} />
                     ))}
                   </span>
                 </span>
@@ -316,6 +329,7 @@ export function Circuit({ view, summary }: { view: RaceView; summary: ReactNode 
                       gap={aheadIndex === null ? null : Math.max(0, settled.values[aheadIndex] - settled.values[index])}
                       aheadName={aheadIndex === null ? null : racers[aheadIndex].name}
                       gaining={settled.values[index] > settled.ghosts[index]}
+                      started={started}
                       selected={racer.id === selectedId}
                       still={calm}
                       frame={frame}
@@ -331,7 +345,7 @@ export function Circuit({ view, summary }: { view: RaceView; summary: ReactNode 
                 <span className="relative block overflow-x-clip border-x-2 border-transparent">
                   <span className={`${PLOT} inset-y-0`}>
                     {GATES.map((gate) => (
-                      <GateLabel key={gate} value={gate} frame={frame} />
+                      <GateLabel key={gate} value={gate} frame={frame} quiet={camera === "full"} />
                     ))}
                   </span>
                   <span className={`${PLOT} top-0 h-[var(--lane-h)]`}>
@@ -418,6 +432,8 @@ interface LaneProps {
   aheadName: string | null;
   /** Gained ground on the day being shown: adds speed lines. */
   gaining: boolean;
+  /** Somebody has at least one step, so the first lane really is the leader. */
+  started: boolean;
   selected: boolean;
   /** Chill Mode: rows swap places instantly. */
   still: boolean;
@@ -426,7 +442,7 @@ interface LaneProps {
   onSelect: (id: string, sheet?: boolean) => void;
 }
 
-const Lane = memo(function Lane({ racer, index, slot, gap, aheadName, gaining, selected, still, frame, intro, onSelect }: LaneProps) {
+const Lane = memo(function Lane({ racer, index, slot, gap, aheadName, gaining, started, selected, still, frame, intro, onSelect }: LaneProps) {
   // The stagger belongs to the row a lane starts in; it must not change when rows swap during a replay.
   const [delay] = useState(() => Math.min(slot, 8) * STAGGER);
 
@@ -462,11 +478,11 @@ const Lane = memo(function Lane({ racer, index, slot, gap, aheadName, gaining, s
       >
         <span className={`flex min-w-0 items-center gap-1 pl-1.5 pr-1 lg:gap-2.5 lg:pl-3 lg:pr-2 ${racer.isViewer ? "face-frost" : ""}`}>
           <span className="sr-only">Rank </span>
-          <span className="num w-4 shrink-0 text-right text-[16px] lg:hidden">{rank}</span>
+          <span className="num w-3 shrink-0 text-right text-[16px] lg:hidden">{rank}</span>
           <span className="hidden lg:inline-flex">
             <RankPlate rank={rank} money />
           </span>
-          <span className="min-w-0 truncate text-[13px] font-black leading-tight lg:text-[15px]">{racer.name}</span>
+          <span className="min-w-0 truncate text-[12px] font-black leading-tight tracking-tight lg:text-[15px] lg:tracking-normal">{racer.name}</span>
           {racer.isViewer && <span className="sr-only">(you)</span>}
         </span>
 
@@ -492,7 +508,12 @@ const Lane = memo(function Lane({ racer, index, slot, gap, aheadName, gaining, s
         </span>
 
         <span className="flex items-center justify-end pr-1 lg:pr-3">
-          {gap === null ? (
+          {!started ? (
+            <span className="chip num !px-1.5 !text-[14px] !tracking-normal lg:!px-2.5 lg:!text-[15px]">
+              <span aria-hidden="true">0</span>
+              <span className="sr-only">no steps yet</span>
+            </span>
+          ) : gap === null ? (
             <span className="chip !px-1.5 !text-[10px] lg:!px-2.5 lg:!text-[12px]">Leader</span>
           ) : (
             <span className="chip num !px-1.5 !text-[14px] !tracking-normal lg:!px-2.5 lg:!text-[15px]">
@@ -508,7 +529,7 @@ const Lane = memo(function Lane({ racer, index, slot, gap, aheadName, gaining, s
 
 /* ───────────────────────────── ruler and gates ───────────────────────────── */
 
-function Tick({ value, label, quiet, frame }: { value: number; label: string; quiet: boolean; frame: MotionValue<Frame> }) {
+function Tick({ value, label, quietNarrow, quietWide, frame }: { value: number; label: string; quietNarrow: boolean; quietWide: boolean; frame: MotionValue<Frame> }) {
   const x = useTransform(() => pct(unit(frame.get(), value)));
   const opacity = useTransform(() => {
     const at = unit(frame.get(), value);
@@ -517,36 +538,40 @@ function Tick({ value, label, quiet, frame }: { value: number; label: string; qu
   return (
     <motion.span style={{ x, opacity }} className="absolute inset-0 block">
       <span className="absolute bottom-0 left-0 block h-1.5 w-0.5 -translate-x-1/2 bg-edge" />
-      {/* On phones every other label steps aside so the rest stay readable. */}
-      <span className={`num num-sm absolute left-0 top-1 block -translate-x-1/2 whitespace-nowrap text-text-2 ${quiet ? "max-sm:hidden" : ""}`}>{label}</span>
+      {/* On phones most labels step aside so the rest stay readable. */}
+      <span className={`num num-sm absolute left-0 top-1 block -translate-x-1/2 whitespace-nowrap text-text-2 ${quietNarrow ? "max-[390px]:hidden" : ""} ${quietWide ? "min-[390px]:max-sm:hidden" : ""}`}>{label}</span>
     </motion.span>
   );
 }
 
 /** Where a lakh gate sits, and whether it is near enough to the visible track to draw. Off-screen gates stay mounted but hidden. */
-function useGate(value: number, frame: MotionValue<Frame>) {
+function useGate(value: number, frame: MotionValue<Frame>, from = -0.4, to = 1.7) {
   const x = useTransform(() => pct(unit(frame.get(), value)));
   const opacity = useTransform(() => {
     const at = unit(frame.get(), value);
-    return at > -0.4 && at < 1.7 ? 1 : 0;
+    return at > from && at < to ? 1 : 0;
   });
   return { x, opacity };
 }
 
 /** A checkered gate across every lane at a lakh milestone. Sits behind the sleds. */
-function Gate({ value, frame }: { value: number; frame: MotionValue<Frame> }) {
+function Gate({ value, frame, quiet }: { value: number; frame: MotionValue<Frame>; quiet: boolean }) {
   return (
-    <motion.span style={useGate(value, frame)} className="absolute inset-0 block">
+    <motion.span style={useGate(value, frame)} className={`absolute inset-0 block ${quiet ? "max-sm:hidden" : ""}`}>
       <span className="tx-checker absolute inset-y-0 left-0 block w-3 -translate-x-1/2 border-x-2 border-ink" />
     </motion.span>
   );
 }
 
-/** The gate's name, on a plain chip in front of the sleds so it is never hidden by one. */
-function GateLabel({ value, frame }: { value: number; frame: MotionValue<Frame> }) {
+/**
+ * The gate's name, on a plain chip in front of the sleds so it is never hidden by one.
+ * It shows only while the gate is on the plotted stretch: a chip half cut by the track's edge reads as another number.
+ * On phones it hangs across the track's bottom border, clear of the last sled.
+ */
+function GateLabel({ value, frame, quiet }: { value: number; frame: MotionValue<Frame>; quiet: boolean }) {
   return (
-    <motion.span style={useGate(value, frame)} className="absolute inset-0 block">
-      <span className="chip num absolute bottom-0.5 left-0 -translate-x-1/2 !min-h-0 !px-1.5 !py-0 !text-[13px] !tracking-normal">{gateLabel(value)}</span>
+    <motion.span style={useGate(value, frame, 0, 1.03)} className={`absolute inset-0 block ${quiet ? "max-sm:hidden" : ""}`}>
+      <span className="chip num absolute bottom-0.5 left-0 -translate-x-1/2 !min-h-0 !px-1.5 !py-0 !text-[13px] !tracking-normal max-lg:translate-y-[55%]">{gateLabel(value)}</span>
     </motion.span>
   );
 }

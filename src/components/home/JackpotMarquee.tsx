@@ -18,8 +18,9 @@ import { JackpotIntro } from "./JackpotIntro";
 export const INTRO_COOKIE = "wa_intro_day";
 
 /* The screen has a 4px edge, so the content box is 8px shorter than the frame. */
-const FRAME = "h-[clamp(300px,44svh,380px)] lg:h-[420px]";
-const CONTENT = "h-[calc(clamp(300px,44svh,380px)_-_8px)] lg:h-[412px]";
+// 320px is the least a phone needs for the stack above and a three-line bubble below without them meeting.
+const FRAME = "h-[clamp(320px,44svh,380px)] lg:h-[420px]";
+const CONTENT = "h-[calc(clamp(320px,44svh,380px)_-_8px)] lg:h-[412px]";
 
 const PODIUM_HEIGHT = [128, 96, 72];
 
@@ -84,15 +85,16 @@ export function JackpotMarquee({ season, viewerId, introSeen }: JackpotMarqueePr
           <div className="flex flex-col items-start gap-1.5 lg:gap-3">
             <div className="flex flex-col items-start gap-1 lg:flex-row lg:gap-2">
               <span className="chip">{withNums(seasonChip, "text-[14px]")}</span>
-              <span className="chip face-jackpot">{jackpotChip}</span>
+              {/* After the buzzer the result can be longer than a phone is wide, so there it may wrap. */}
+              <span className="chip face-jackpot max-lg:max-w-full max-lg:!whitespace-normal max-lg:!rounded-[14px]">{jackpotChip}</span>
             </div>
 
             <div className={widePot ? "origin-left scale-[0.82] max-[359px]:scale-[0.72] sm:scale-100" : "origin-left max-[359px]:scale-[0.88]"}>
               <FlipTiles value={pot} label={`Jackpot: ${formatSteps(league.potInr)} rupees`} />
             </div>
 
-            {/* Short phones drop this line so Paisa's bubble has room; the footer repeats it. */}
-            <span className="chip [@media(max-height:719px)]:max-lg:hidden">{withNums(`${plural(league.players.length, "player")} × ${formatInr(league.buyInInr)}`, "text-[14px]")}</span>
+            {/* All but the tallest phones drop this line so Paisa and his bubble have room; the footer repeats it. */}
+            <span className="chip [@media(max-height:819px)]:max-lg:hidden">{withNums(`${plural(league.players.length, "player")} × ${formatInr(league.buyInInr)}`, "text-[14px]")}</span>
 
             {countdown ? (
               // An ink backing keeps the unit letters readable wherever the sun or moon sits behind them.
@@ -105,15 +107,21 @@ export function JackpotMarquee({ season, viewerId, introSeen }: JackpotMarqueePr
             )}
           </div>
 
-          {/* Phones: the bubble sits on the snow, bottom-left, its tail towards Paisa. */}
-          <SpeechBubble side="right" className="!absolute bottom-[18px] left-4 !max-w-[204px] !text-[13px] lg:!hidden">
+          {/* Phones: the bubble sits on the snow, bottom-left, its tail towards Paisa. Its width leaves room for him on the narrowest screens. */}
+          <SpeechBubble
+            side="right"
+            className="!absolute bottom-[22px] left-4 !max-w-[min(204px,calc(100%_-_clamp(76px,12svh,96px)_-_38px))] !text-[13px] max-[359px]:!px-2.5 max-[359px]:!text-[12px] lg:!hidden"
+          >
             {bubble.text}
           </SpeechBubble>
 
           <div className="absolute bottom-2.5 right-3 flex items-end gap-5 lg:bottom-5 lg:right-8 lg:gap-8">
             <div className="relative">
-              {/* Desktop: the bubble floats above his head. */}
-              <SpeechBubble side="left" className="!absolute bottom-[calc(100%+14px)] left-14 w-max !max-w-[250px] !text-[15px] max-lg:!hidden xl:left-4">
+              {/* Desktop: the bubble floats above his head. With no podium he stands at the frame's right edge, so it opens to his left. */}
+              <SpeechBubble
+                side={podium.length ? "left" : "right"}
+                className={`!absolute bottom-[calc(100%+14px)] w-max !max-w-[250px] !text-[15px] max-lg:!hidden ${podium.length ? "left-14 xl:left-4" : "right-0"}`}
+              >
                 {bubble.text}
               </SpeechBubble>
               <Paisa animated mood={bubble.mood} act={season.act} size={96} className="h-auto w-[clamp(76px,12svh,96px)] lg:w-40 xl:w-[200px]" />

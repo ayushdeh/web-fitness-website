@@ -179,7 +179,7 @@ export function RaceTrace({ view }: { view: RaceView }) {
                 <span
                   key={line.racer.id}
                   data-player={playerNumber(line.racer.colorIndex)}
-                  className={`face-player display absolute left-full ml-2 -translate-y-1/2 rounded-md border-2 border-ink px-1 text-[10px] leading-[14px] ${line.racer.id === focusId ? "z-[1]" : "opacity-60"}`}
+                  className={`face-player display absolute left-full ml-2 -translate-y-1/2 rounded-md border-2 border-ink px-1 text-[10px] leading-[12px] lg:leading-[14px] ${line.racer.id === focusId ? "z-[1]" : "opacity-60"}`}
                   style={{ top: chart.labelY.get(line.racer.id) }}
                   aria-hidden="true"
                 >

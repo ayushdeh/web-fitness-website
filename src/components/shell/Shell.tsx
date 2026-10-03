@@ -8,7 +8,7 @@ import { StickerAvatar } from "@/components/kit/StickerAvatar";
 import { Button } from "@/components/kit/ui";
 import { COMPETITION } from "@/lib/config";
 import { competitionEndMs } from "@/lib/dates";
-import { formatInr, formatSteps } from "@/lib/format";
+import { compactSteps, formatInr, formatSteps } from "@/lib/format";
 import type { Season } from "@/lib/game";
 
 import { NavPills } from "./Nav";
@@ -66,12 +66,15 @@ export function Scorebug({ season, viewerId }: { season: Season; viewerId: strin
   const leader = league.players[0];
   const second = league.players[1];
   const lead = leader && second ? leader.total - second.total : 0;
-  const cell = "flex min-w-0 flex-1 items-center justify-center gap-2 px-2";
+  // Below 360px the three cells have about 105px each: tighter padding, no coin (the amount carries the rupee sign).
+  const cell = "flex min-w-0 flex-1 items-center justify-center gap-2 px-2 max-[359px]:gap-1.5 max-[359px]:px-1.5";
   return (
     <div className="sticky top-0 z-30 border-b-[3px] border-edge bg-canvas lg:top-16">
       <div className="wrap flex h-14 divide-x-2 divide-edge !px-0 lg:!px-[var(--gutter)]">
         <div className={cell}>
-          <MoneyCoin size={22} />
+          <span className="flex shrink-0 max-[359px]:hidden">
+            <MoneyCoin size={22} />
+          </span>
           <div className="leading-none">
             <div className="num num-md">{formatInr(league.potInr)}</div>
             <div className="label !text-[10px] text-text-2">Jackpot</div>
@@ -84,7 +87,7 @@ export function Scorebug({ season, viewerId }: { season: Season; viewerId: strin
             ) : (
               <div className="num num-md">{league.phase === "finished" ? (league.final ? "Final" : "Buzzer") : `${league.totalDays}d`}</div>
             )}
-            <div className={`label whitespace-nowrap !text-[10px] ${season.sprint ? "" : "text-text-2"}`}>
+            <div className={`label whitespace-nowrap !text-[10px] max-[359px]:tracking-normal ${season.sprint ? "" : "text-text-2"}`}>
               {league.phase === "finished" ? (league.final ? "Season over" : "Late syncs open") : numerals(`Left · day ${Math.max(1, league.dayNumber)}/${league.totalDays}`)}
             </div>
           </div>
@@ -95,7 +98,8 @@ export function Scorebug({ season, viewerId }: { season: Season; viewerId: strin
               <StickerAvatar participant={leader.participant} size={26} />
               <div className="min-w-0 leading-none">
                 <div className="truncate text-[13px] font-black">{leader.participant.id === viewerId ? numerals("#1 You") : leader.participant.name}</div>
-                <div className="num num-sm mt-0.5 whitespace-nowrap">+{formatSteps(lead)}</div>
+                {/* A lead of ten lakh or more would not fit the cell on a phone, so it is shortened. */}
+                <div className="num num-sm mt-0.5 whitespace-nowrap">+{lead >= 1_000_000 ? compactSteps(lead) : formatSteps(lead)}</div>
               </div>
             </>
           ) : (

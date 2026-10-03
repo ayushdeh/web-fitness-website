@@ -83,7 +83,8 @@ const readCalm = () => document.documentElement.dataset.calm === "true";
 /* ── small pieces ── */
 
 const MEDAL_LABEL = { gold: "Gold", silver: "Silver", bronze: "Bronze" } as const;
-const TINY_CHIP = "!min-h-5 !px-2 !text-[10px]";
+// On phones under 380px the name column is about 85px wide: the pills are set tighter so the score beside them does not slice them.
+const TINY_CHIP = "!min-h-5 !px-2 !text-[10px] max-[380px]:!px-1.5 max-[380px]:!tracking-normal";
 
 function MedalChip({ medal }: { medal: "gold" | "silver" | "bronze" }) {
   // Medals are a for-fun award, so gold is grape here: jackpot yellow is kept for money.
@@ -140,7 +141,7 @@ function Row({ row, tab, place, secondary, relation, open, onToggle, calm, model
     caption = row.stale ? (
       <span className={`chip face-ko ${TINY_CHIP}`}>{row.stale}</span>
     ) : live ? (
-      withNums(secondary === "today" ? `avg ${formatSteps(row.recentAvg)} a day` : `today ${formatSteps(row.today)}`, "num-sm")
+      withNums(secondary === "today" ? `avg ${formatSteps(row.recentAvg)}/day` : `today ${formatSteps(row.today)}`, "num-sm")
     ) : phase === "finished" ? (
       "final total"
     ) : (
@@ -189,7 +190,7 @@ function Row({ row, tab, place, secondary, relation, open, onToggle, calm, model
     ) : null;
 
   return (
-    <motion.li layout={calm ? false : "position"} transition={spring.chunky} className={`plate plate-sm relative ${isYou ? "face-frost" : ""}`}>
+    <motion.li layout={calm ? false : "position"} transition={spring.chunky} className={`plate plate-sm relative ${isYou ? "face-frost" : ""} ${closeChip || tag ? "max-lg:mt-1.5" : ""}`}>
       {/* Stuck on the row's top edge like labels, clear of the numbers on the right. */}
       {(closeChip || tag) && (
         <span className="pointer-events-none absolute -top-3 left-11 z-[3] flex items-center gap-1.5 lg:left-14">
@@ -198,19 +199,20 @@ function Row({ row, tab, place, secondary, relation, open, onToggle, calm, model
         </span>
       )}
 
-      <button type="button" aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={onToggle} className="relative flex min-h-16 w-full items-center gap-2 rounded-[8px] px-2 py-2 text-left lg:gap-3 lg:px-3">
+      <button type="button" aria-expanded={open} aria-controls={open ? panelId : undefined} onClick={onToggle} className="relative flex min-h-16 w-full items-center gap-2 rounded-[8px] px-2 py-2 text-left max-[360px]:gap-1 max-[360px]:px-1.5 lg:gap-3 lg:px-3">
         {tab === "today" && (
           <span className="pointer-events-none absolute inset-0 overflow-hidden rounded-[8px]" aria-hidden="true">
             {pct > 0 && (
               <motion.span
-                className="absolute inset-y-0 left-0 border-r-2 border-edge bg-go/30"
+                className="absolute inset-y-0 left-0 bg-go/30 lg:border-r-2 lg:border-edge"
                 style={{ width: `${pct}%`, originX: 0 }}
                 initial={calm ? false : { scaleX: 0 }}
                 animate={{ scaleX: 1 }}
                 transition={spring.glide}
               />
             )}
-            <span className="absolute inset-y-0 border-l-2 border-dashed border-edge/60" style={{ left: `calc(${goalPct}% - 2px)` }} />
+            {/* Phones: a short tick on the top edge, so the goal mark never runs through a name or a number. */}
+            <span className={`absolute top-0 h-2 border-l-2 border-edge lg:inset-y-0 lg:h-auto lg:border-dashed lg:border-edge/60 ${goalPct >= 100 ? "max-lg:hidden" : ""}`} style={{ left: `calc(${goalPct}% - 2px)` }} />
           </span>
         )}
 
@@ -235,7 +237,8 @@ function Row({ row, tab, place, secondary, relation, open, onToggle, calm, model
 
         <span className="relative shrink-0 text-right xl:w-[120px]">
           <span className="sr-only">{primaryLabel}: </span>
-          <span className="num num-lg block">{primary}</span>
+          {/* Below 360px the name column would be cut to two or three letters, so the score gives up a little size. */}
+          <span className={`num num-lg block ${tab === "week" ? "max-[360px]:text-[19px]" : "max-[360px]:text-[20px]"}`}>{primary}</span>
           {second && <span className={`block text-[11px] font-bold leading-[18px] ${muted} ${tab === "season" ? "xl:hidden" : ""}`}>{withNums(second, "num-sm")}</span>}
         </span>
         <ChevronDown size={16} strokeWidth={3} className={`relative hidden shrink-0 transition-transform sm:block ${muted} ${open ? "rotate-180" : ""}`} aria-hidden="true" />
@@ -273,13 +276,13 @@ function Row({ row, tab, place, secondary, relation, open, onToggle, calm, model
           </div>
 
           <dl className="grid grid-cols-3 gap-2">
-            <div className="well flex flex-col justify-between gap-1 px-2 py-1.5 text-text">
-              <dt className="label !text-[10px] text-text-2">7-day average</dt>
-              <dd className="num num-md">{formatSteps(row.recentAvg)}</dd>
+            <div className="well flex flex-col justify-between gap-1 px-2 py-1.5 text-text max-[350px]:px-1.5">
+              <dt className="label !text-[10px] text-text-2 max-[350px]:tracking-normal">7-day average</dt>
+              <dd className="num num-md max-[350px]:text-[18px]">{formatSteps(row.recentAvg)}</dd>
             </div>
-            <div className="well flex flex-col justify-between gap-1 px-2 py-1.5 text-text">
-              <dt className="label !text-[10px] text-text-2">Catch-up pace</dt>
-              <dd className="num num-md">
+            <div className="well flex flex-col justify-between gap-1 px-2 py-1.5 text-text max-[350px]:px-1.5">
+              <dt className="label !text-[10px] text-text-2 max-[350px]:tracking-normal">Catch-up pace</dt>
+              <dd className="num num-md max-[350px]:text-[18px]">
                 {chasing ? (
                   // A lakh or more does not fit the tile on a phone, so it is shortened like the projection beside it.
                   `+${row.catchUpPerDay >= 100_000 ? compactSteps(row.catchUpPerDay) : formatSteps(row.catchUpPerDay)}`
@@ -291,14 +294,14 @@ function Row({ row, tab, place, secondary, relation, open, onToggle, calm, model
                 )}
               </dd>
             </div>
-            <div className="well flex flex-col justify-between gap-1 px-2 py-1.5 text-text">
-              <dt className="label !text-[10px] text-text-2">{phase === "finished" ? "Final total" : "Projected finish"}</dt>
-              <dd className="num num-md">{compactSteps(row.projectedTotal)}</dd>
+            <div className="well flex flex-col justify-between gap-1 px-2 py-1.5 text-text max-[350px]:px-1.5">
+              <dt className="label !text-[10px] text-text-2 max-[350px]:tracking-normal">{phase === "finished" ? "Final total" : "Projected finish"}</dt>
+              <dd className="num num-md max-[350px]:text-[18px]">{compactSteps(row.projectedTotal)}</dd>
             </div>
           </dl>
           {chasing && <p className={`-mt-1 text-[12px] font-bold leading-snug ${muted}`}>Catch-up pace: extra steps a day, on top of the leader&rsquo;s own pace, to draw level by the buzzer.</p>}
 
-          <div className="well relative mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 px-3 py-2 text-[13px] font-bold text-text">
+          <div className="well relative mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 px-3 pb-2 pt-3.5 text-[13px] font-bold text-text lg:py-2">
             <ForFun className="absolute -top-3 right-2" />
             <span>
               Level <span className="num num-sm">{row.level}</span> · {row.title}
@@ -402,7 +405,7 @@ export function Leaderboard({ model }: { model: LeaderboardModel }) {
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0">
                 <p className="name">{withNums(model.todayLabel, "text-[18px]")}</p>
-                <p className="caption">{withNums(`Most steps by midnight wears the crown. The dashed line marks ${formatSteps(goal)}.`, "num-sm")}</p>
+                <p className="caption">{withNums(`Most steps by midnight wears the crown. The line marks ${formatSteps(goal)}.`, "num-sm")}</p>
               </div>
               <ForFun className="mt-1 shrink-0" />
             </div>

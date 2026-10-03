@@ -79,7 +79,7 @@ function CupLine({ entry, season, viewerId }: { entry: Entry; season: Season; vi
         )}
       </span>
       <span className="min-w-0 flex-1">
-        <span className="name block truncate">{entry.withPaisa ? `${names[0]} and Paisa` : names.join(" and ")}</span>
+        <span className="name block break-words lg:truncate">{entry.withPaisa ? `${names[0]} and Paisa` : names.join(" and ")}</span>
         <span className="mt-1 block">
           <MedalChip medal={entry.medal} place={entry.place} />
         </span>

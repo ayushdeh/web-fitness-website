@@ -148,14 +148,18 @@ export function VersusYou({ league, viewer, player }: VersusYouProps) {
   return (
     <div className="plate pad stack !gap-4">
       <div className="flex items-center justify-between gap-2">
-        <div className="flex min-w-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           <StickerAvatar participant={viewer.participant} size={36} />
           <div className="min-w-0">
             <p className="name">You</p>
             <RankPlate rank={viewer.rank} money />
           </div>
         </div>
-        <span className="chip face-pow">Versus</span>
+        {/* "VS" on phones: the full word would push into your rank tile and cut the other name. */}
+        <span className="chip face-pow shrink-0">
+          <span className="lg:hidden">VS</span>
+          <span className="max-lg:hidden">Versus</span>
+        </span>
         <div className="flex min-w-0 flex-row-reverse items-center gap-2 text-right">
           <StickerAvatar participant={player.participant} size={36} />
           <div className="min-w-0">

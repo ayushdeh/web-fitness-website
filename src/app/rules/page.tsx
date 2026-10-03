@@ -206,7 +206,7 @@ export default async function RulesPage() {
           <div className="stack mx-auto max-w-[720px] !gap-5">
             <header className="flex items-end justify-between gap-3">
               <div className="min-w-0 pb-1">
-                <h1 className="display title-xl">Game manual</h1>
+                <h1 className="display title-xl max-[339px]:text-[28px] max-[339px]:leading-[27px]">Game manual</h1>
                 <p className="mt-2.5 font-extrabold leading-snug">The rules of the step race, in plain words.</p>
               </div>
               <div className="flex shrink-0 flex-col items-end">

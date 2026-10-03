@@ -101,7 +101,7 @@ export function BossCard({ season, viewerId }: { season: Season; viewerId: strin
         hpLeft={boss.hpLeft}
         blob={
           // Held still: nothing loops outside the hero. The boss only moves when it takes a hit.
-          <span className="block" data-paused="true">
+          <span className="block max-[350px]:[zoom:0.7]" data-paused="true">
             <BossBlob boss={boss} mood={mood} size={120} />
           </span>
         }

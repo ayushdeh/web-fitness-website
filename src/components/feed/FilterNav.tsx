@@ -28,7 +28,7 @@ export function FilterNav({ options, active }: { options: FilterOption[]; active
 
   return (
     // "relative" keeps the sr-only words inside the scroller; left static they would widen the page.
-    <nav ref={row} aria-label="Filter the feed" className="scroller relative -mx-[var(--gutter)] gap-2 px-[var(--gutter)] lg:mx-0 lg:flex-wrap lg:px-0">
+    <nav ref={row} aria-label="Filter the feed" className="scroller relative -mx-[var(--gutter)] gap-2 px-[var(--gutter)] [scroll-padding-inline:var(--gutter)] lg:mx-0 lg:flex-wrap lg:px-0">
       {options.map((option) => {
         const selected = option.id === active;
         return (

@@ -204,9 +204,13 @@ export function StepBars({ days, started, goal }: StepBarsProps) {
                     <g key={d.label}>
                       <line x1={x(i)} x2={x(i)} y1={BASE} y2={BASE + 5} stroke="var(--color-edge)" strokeWidth="2" />
                       {(start + i) % labelEvery === 0 &&
-                        // A label on the last few days would run off the edge, so it is pinned to it instead.
+                        // A label on the first or last few days would run off the edge, so it is pinned to it instead.
                         (x(i) > width - 26 ? (
                           <text x={width - 1} y={H - 4} textAnchor="end" className="num num-sm fill-text-2">
+                            {d.label}
+                          </text>
+                        ) : x(i) < (d.label.length > 5 ? 20 : 16) ? (
+                          <text x={1} y={H - 4} textAnchor="start" className="num num-sm fill-text-2">
                             {d.label}
                           </text>
                         ) : (
@@ -251,7 +255,8 @@ export function StepBars({ days, started, goal }: StepBarsProps) {
                 </motion.g>
 
                 {/* the 7-day mean, drawn twice so it reads on any bar colour */}
-                {meanPoints.length > 0 && (
+                {/* Not drawn while every day in view is empty: a flat line on the baseline only smudges the markers there. */}
+                {meanPoints.length > 0 && view.some((d) => d.steps > 0) && (
                   <motion.g key={`mean-${range}`} initial={{ opacity: 0 }} animate={{ opacity: inView ? 1 : 0 }} transition={{ duration: 0.4, delay: 0.35 }} fill="none" strokeLinecap="round" strokeLinejoin="round">
                     {meanPoints.length > 1 && (
                       <>

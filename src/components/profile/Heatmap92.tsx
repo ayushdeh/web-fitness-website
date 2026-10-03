@@ -164,7 +164,7 @@ export function Heatmap92({ days, name, isYou }: Heatmap92Props) {
               style={{ ...place, background: played ? heatColor(d.steps) : undefined }}
             >
               {played ? (
-                <span className="num text-[13px] !font-semibold">{thousands(d.steps)}</span>
+                <span className="num text-[11px] !font-semibold min-[360px]:text-[13px]">{thousands(d.steps)}</span>
               ) : d.state === "pending" ? (
                 <Hourglass size={13} strokeWidth={2.75} aria-hidden="true" />
               ) : (

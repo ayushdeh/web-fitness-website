@@ -163,7 +163,7 @@ export function PaceCalculator({ view }: { view: RaceView }) {
               <StickerAvatar participant={row.racer} size={26} />
               <span className="min-w-0 flex-1 truncate font-extrabold">
                 {row.racer.isViewer ? "You" : row.racer.name}
-                {modelled && !row.racer.isViewer && <span className="caption ml-1.5">at this pace</span>}
+                {modelled && !row.racer.isViewer && <span className="caption ml-1.5 max-[359px]:hidden">at this pace</span>}
               </span>
               <span className="num num-sm text-right">{formatSteps(row.projected)}</span>
             </li>

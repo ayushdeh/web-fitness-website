@@ -24,9 +24,9 @@ function stars(count: number): { x: number; y: number; r: number; twinkle: boole
   return Array.from({ length: count }, (_, i) => ({ x: 4 + next() * 92, y: 6 + next() * 46, r: 4 + next() * 3, twinkle: i % 4 === 0 }));
 }
 
-function Pine({ left, scale = 1 }: { left: string; scale?: number }) {
+function Pine({ left, scale = 1, className = "" }: { left: string; scale?: number; className?: string }) {
   return (
-    <svg viewBox="0 0 32 52" className="absolute bottom-[7%] w-7 lg:w-10" style={{ left, scale: String(scale), transformOrigin: "bottom" }} strokeLinejoin="round" aria-hidden="true">
+    <svg viewBox="0 0 32 52" className={`absolute bottom-[7%] w-7 lg:w-10 ${className}`} style={{ left, scale: String(scale), transformOrigin: "bottom" }} strokeLinejoin="round" aria-hidden="true">
       <rect x="13" y="40" width="6" height="10" fill="#b07a52" stroke={INK} strokeWidth="2" />
       <path d="M16 22L30 42H2Z" fill="#0f7f6a" stroke={INK} strokeWidth="2.5" />
       <path d="M16 12L27 30H5Z" fill="#0f7f6a" stroke={INK} strokeWidth="2.5" />
@@ -64,9 +64,9 @@ export function WinterScreen({ act, dayNumber, totalDays, className, children }:
       {/* sunburst behind the pot (turns slowly in October only) */}
       <div className={`tx-sunburst pointer-events-none absolute left-1/2 top-1/2 -z-10 aspect-square w-[160%] -translate-x-1/2 -translate-y-1/2 ${act === 1 ? "animate-sunburst" : ""}`} aria-hidden="true" />
 
-      {/* sun or moon */}
+      {/* sun or moon. On phones the sky is full of chips and tiles, so it shrinks into the one free corner. */}
       <div
-        className="pointer-events-none absolute -z-10 rounded-full border-[3px] border-ink"
+        className="pointer-events-none absolute -z-10 rounded-full border-[3px] border-ink max-md:!bottom-auto max-md:!right-2 max-md:!top-4 max-md:!h-7 max-md:!w-7"
         style={act === 1 ? { right: "14%", bottom: "30%", width: 64, height: 64, background: "var(--act-orb)" } : { right: "16%", top: "14%", width: 48, height: 48, background: "var(--act-orb)" }}
         aria-hidden="true"
       />
@@ -94,12 +94,13 @@ export function WinterScreen({ act, dayNumber, totalDays, className, children }:
         </div>
       )}
 
-      {/* far hills with snow caps, mid hills, snow ground */}
-      <svg viewBox="0 0 400 120" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[46%] w-full" strokeLinejoin="round" aria-hidden="true">
+      {/* far hills with snow caps (lower on phones, where their peaks would show through the countdown), mid hills, snow ground */}
+      <svg viewBox="0 0 400 120" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[39%] w-full lg:h-[46%]" strokeLinejoin="round" aria-hidden="true">
         <path d="M0 120V70L40 40L80 66L130 22L180 64L230 36L290 72L340 30L400 62V120Z" fill="var(--act-hill-far)" stroke={INK} strokeWidth="3" vectorEffect="non-scaling-stroke" />
         {caps.map((x) => {
           const y = peakY[x];
-          return <path key={x} d={`M${x - 14} ${y + 12}L${x} ${y}L${x + 16} ${y + 14}L${x + 8} ${y + 11}L${x + 1} ${y + 17}L${x - 6} ${y + 11}Z`} fill="#fff" stroke={INK} strokeWidth="2.5" vectorEffect="non-scaling-stroke" />;
+          // On phones the second cap would sit just above Paisa's speech bubble, so it is left off there.
+          return <path key={x} className={x === 130 ? "max-lg:hidden" : undefined} d={`M${x - 14} ${y + 12}L${x} ${y}L${x + 16} ${y + 14}L${x + 8} ${y + 11}L${x + 1} ${y + 17}L${x - 6} ${y + 11}Z`} fill="#fff" stroke={INK} strokeWidth="2.5" vectorEffect="non-scaling-stroke" />;
         })}
       </svg>
       <svg viewBox="0 0 400 120" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-[36%] w-full" strokeLinejoin="round" aria-hidden="true">
@@ -113,7 +114,8 @@ export function WinterScreen({ act, dayNumber, totalDays, className, children }:
       <div className="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
         <Pine left="5%" />
         <Pine left="13%" scale={0.8} />
-        <Pine left="58%" scale={0.7} />
+        {/* On phones this one stands half behind Paisa's speech bubble. */}
+        <Pine left="58%" scale={0.7} className="max-lg:hidden" />
         <Pine left="85%" scale={0.9} />
         <Pine left="93%" scale={0.75} />
       </div>
@@ -131,7 +133,8 @@ export function WinterScreen({ act, dayNumber, totalDays, className, children }:
       {/* marquee bulbs along the top edge */}
       <div
         className={`pointer-events-none absolute inset-x-3 top-1.5 h-2.5 ${act === 3 ? "" : "animate-bulbs"}`}
-        style={{ background: "radial-gradient(circle 4px, #ffd23f 98%, transparent) 0 0 / 24px 10px, radial-gradient(circle 4px, #fff 98%, transparent) 12px 0 / 24px 10px" }}
+        // "space" lays out whole 24px tiles only, so no bulb is cut in half at either end of the row.
+        style={{ background: "radial-gradient(circle 4px at 6px 5px, #ffd23f 98%, transparent) 0 0 / 24px 10px space no-repeat, radial-gradient(circle 4px at 18px 5px, #fff 98%, transparent) 0 0 / 24px 10px space no-repeat" }}
         aria-hidden="true"
       />
 

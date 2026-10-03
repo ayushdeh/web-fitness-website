@@ -73,8 +73,18 @@ export function WeekBars({ weeks, playerNumber, weekGoal }: WeekBarsProps) {
             const top = w.steps > 0 ? Math.min(y(w.steps), BASE - 4) : BASE - 4;
             return (
               <g key={w.week}>
-                {w.status === "upcoming" ? (
-                  <line x1={`${left}%`} x2={`${left + BAR}%`} y1={BASE - 6} y2={BASE - 6} stroke="var(--color-text-2)" strokeWidth="2" strokeDasharray="3 3" opacity="0.6" />
+                {/* A week still to come, or the current week before its first step: a dashed placeholder, not a bar. */}
+                {w.status === "upcoming" || (w.status === "live" && w.steps === 0) ? (
+                  <line
+                    x1={`${left}%`}
+                    x2={`${left + BAR}%`}
+                    y1={BASE - 6}
+                    y2={BASE - 6}
+                    stroke={w.status === "upcoming" ? "var(--color-text-2)" : "var(--color-edge)"}
+                    strokeWidth="2"
+                    strokeDasharray="3 3"
+                    opacity={w.status === "upcoming" ? 0.6 : 1}
+                  />
                 ) : (
                   <rect
                     x={`${left}%`}
@@ -90,14 +100,15 @@ export function WeekBars({ weeks, playerNumber, weekGoal }: WeekBarsProps) {
                 )}
                 {w.medal && (
                   <svg x={centre} y={top - 23} overflow="visible">
-                    {/* 17px across, so chips on neighbouring weeks never overlap on a phone */}
-                    <circle cx="0" cy="9" r="7.5" fill="var(--color-grape-deep)" stroke="var(--color-edge)" strokeWidth="2" />
-                    <text x="0" y="9.5" textAnchor="middle" dominantBaseline="central" className="num fill-paper text-[15px]">
+                    {/* 17px across (14px under 360px), so chips on neighbouring weeks never overlap on a phone */}
+                    <circle cx="0" cy="9" r="7.5" className="max-[360px]:hidden" fill="var(--color-grape-deep)" stroke="var(--color-edge)" strokeWidth="2" />
+                    <circle cx="0" cy="9" r="6" className="min-[360px]:hidden" fill="var(--color-grape-deep)" stroke="var(--color-edge)" strokeWidth="2" />
+                    <text x="0" y="9.5" textAnchor="middle" dominantBaseline="central" className="num fill-paper text-[15px] max-[360px]:text-[12px]">
                       {MEDAL_PLACE[w.medal]}
                     </text>
                   </svg>
                 )}
-                <text x={centre} y={H - 5} textAnchor="middle" className={`num num-sm ${w.status === "live" ? "fill-text" : "fill-text-2"}`}>
+                <text x={centre} y={H - 5} textAnchor="middle" className={`num num-sm max-[360px]:text-[11px] ${w.status === "live" ? "fill-text" : "fill-text-2"}`}>
                   {w.week}
                 </text>
               </g>

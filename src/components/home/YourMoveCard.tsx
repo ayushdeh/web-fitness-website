@@ -54,7 +54,10 @@ function RivalChip({ kind, rival, wide }: { kind: Kind; rival: Rivalry; wide: bo
         <span className="text-[12px] font-bold text-text-2">{kind === "nemesis" ? "ahead" : "behind"}</span>
       </span>
       <span className="text-[12px] font-bold leading-tight text-text-2">{withNums(rival.minutes, "text-[15px] !font-semibold")}</span>
-      <span className={`chip mt-auto self-start ${status.face}`}>{status.label}</span>
+      {/* "Pulling away" is wider than the tile on phones under 375px, and in the narrow desktop rail, unless it is set a little tighter. */}
+      <span
+        className={`chip mt-auto self-start max-[374px]:!px-1.5 max-[374px]:!text-[10px] max-[374px]:!tracking-normal lg:max-[1150px]:!px-1.5 lg:max-[1150px]:!text-[10px] lg:max-[1150px]:!tracking-normal ${status.face}`}
+      >{status.label}</span>
     </Link>
   );
 }
@@ -100,7 +103,7 @@ function WhoAreYou({ season }: { season: Season }) {
                     <RankPlate rank={p.rank} money />
                     <StickerAvatar participant={p.participant} size={26} />
                     <span className="name min-w-0 flex-1 truncate">{p.participant.name}</span>
-                    <span className="num num-md text-right">{formatSteps(p.total)}</span>
+                    <span className="num num-md text-right max-[350px]:text-[18px]">{formatSteps(p.total)}</span>
                   </Link>
                 </li>
               ))}
@@ -165,8 +168,11 @@ export function YourMoveCard({ season, viewerId }: { season: Season; viewerId: s
         )}
         <div className="min-w-0">
           <div className="label opacity-80">Total steps</div>
-          {/* Seven digits (ten lakh and up) need a little less size: to clear Paisa on a 360px phone, and to fit the desktop rail. */}
-          <Num value={me.total} className={`num-xl ${me.total >= 1_000_000 ? "max-[400px]:text-[38px] lg:text-[44px]" : "lg:text-[48px]"}`} />
+          {/* Six and seven digits need a little less size: to clear Paisa on a narrow phone, and to fit the desktop rail. */}
+          <Num
+            value={me.total}
+            className={`num-xl ${me.total >= 1_000_000 ? "max-[400px]:text-[38px] max-[350px]:text-[32px] lg:text-[44px]" : me.total >= 100_000 ? "max-[350px]:text-[36px] lg:text-[48px]" : "lg:text-[48px]"}`}
+          />
         </div>
       </div>
 

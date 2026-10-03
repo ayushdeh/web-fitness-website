@@ -57,7 +57,7 @@ export function HotRail({ season, viewerId, className }: HotRailProps) {
       <h3 id="hot-right-now" className="display title-sm">
         Hot right now
       </h3>
-      <div className="scroller relative -mx-[var(--gutter)] gap-3 px-[var(--gutter)] pb-2 pt-4 lg:mx-0 lg:flex-col lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0">
+      <div className="scroller relative -mx-[var(--gutter)] gap-3 px-[var(--gutter)] pb-2 pt-4 [scroll-padding-inline:var(--gutter)] lg:mx-0 lg:flex-col lg:gap-4 lg:overflow-visible lg:px-0 lg:pb-0">
         <Card icon={Swords} tone="pow" label="Closest battle">
           {battle ? (
             <>

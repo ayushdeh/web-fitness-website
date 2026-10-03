@@ -66,7 +66,7 @@ export function FeedItem({ event, season, compact = false, viewerId = null }: Fe
       <>
         <IconCoin name={event.icon} tone={event.tone} size={28} />
         {stickers}
-        <p className="line-clamp-2 min-w-0 flex-1 text-[14px] font-extrabold leading-[1.3]">{title.nodes}</p>
+        <p className="line-clamp-4 min-w-0 flex-1 text-[14px] font-extrabold leading-[1.3] lg:line-clamp-2">{title.nodes}</p>
         <span className="flex shrink-0 flex-col items-end gap-1">
           {event.provisional && <span className="chip face-fire !min-h-5 !px-2 !text-[10px]">For now</span>}
           <time dateTime={iso} className="caption num whitespace-nowrap text-[15px] font-semibold">

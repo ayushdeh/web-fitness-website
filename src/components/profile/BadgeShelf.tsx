@@ -39,7 +39,7 @@ export function BadgeShelf({ game, name, isYou }: BadgeShelfProps) {
           </p>
         </div>
         {earned.length ? (
-          <ul className="grid grid-cols-4 gap-x-2 gap-y-4">
+          <ul className="grid grid-cols-3 gap-x-2 gap-y-4 min-[360px]:grid-cols-4">
             {earned.slice(0, SHELF).map((badge, i) => {
               const def = badgeDef(badge.id);
               return (

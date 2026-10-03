@@ -101,7 +101,7 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
             aria-modal="true"
             aria-label={title}
             tabIndex={-1}
-            className="relative max-h-[88svh] w-full overflow-y-auto rounded-t-[28px] border-[3px] border-b-0 border-edge bg-card p-5 pb-8 text-text outline-none lg:max-w-[480px] lg:rounded-[28px] lg:border-b-[3px] lg:shadow-[6px_6px_0_var(--color-plate)]"
+            className="relative max-h-[calc(100svh-12px)] w-full overflow-y-auto lg:max-h-[88svh] rounded-t-[28px] border-[3px] border-b-0 border-edge bg-card p-5 pb-8 text-text outline-none lg:max-w-[480px] lg:rounded-[28px] lg:border-b-[3px] lg:shadow-[6px_6px_0_var(--color-plate)]"
             initial={{ y: "100%" }}
             animate={{ y: 0 }}
             exit={{ y: "100%" }}

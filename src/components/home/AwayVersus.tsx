@@ -82,7 +82,10 @@ export function AwayVersus({ moment, seconds, onRevenge, onNice }: AwayVersusPro
           <Fighter row={other} label={other.name} side="right" winner={ko} />
         </div>
         <motion.div className="absolute inset-x-0 top-2 flex justify-center" initial={{ scale: 0, rotate: -20 }} animate={{ scale: 1, rotate: 0 }} transition={{ ...spring.bouncy, delay: 0.5 }}>
-          <Sfx word={ko ? "K.O." : "LEAPFROG"} tone={ko ? "pow" : "go"} size={ko ? 150 : 172} />
+          {/* On narrow phones the burst is scaled down so its spikes stay clear of the two avatars. */}
+          <div className="origin-top max-[400px]:scale-[0.82]">
+            <Sfx word={ko ? "K.O." : "LEAPFROG"} tone={ko ? "pow" : "go"} size={ko ? 150 : 172} />
+          </div>
         </motion.div>
       </motion.div>
 
@@ -107,7 +110,8 @@ export function AwayVersus({ moment, seconds, onRevenge, onNice }: AwayVersusPro
         </div>
       </div>
 
-      <div className="mt-5">
+      {/* On phones the button stays pinned to the bottom of the sheet, so it is reachable when the sheet is taller than the screen. */}
+      <div className="mt-5 max-lg:sticky max-lg:-bottom-8 max-lg:z-[2] max-lg:-mx-5 max-lg:mt-2 max-lg:border-t-2 max-lg:border-line max-lg:bg-card max-lg:px-5 max-lg:py-3">
         {ko ? (
           <Button tone="pow" block onClick={onRevenge}>
             <span>
