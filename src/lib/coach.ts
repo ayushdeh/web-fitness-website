@@ -97,7 +97,10 @@ export function coachFor(league: League, me: PlayerStats): Coaching {
   const remaining = Math.max(0, todayTarget - me.today);
 
   let sentence: string;
-  if (league.phase === "finished") {
+  if (leader.total === 0) {
+    // Nobody has a step on the board yet: there is no gap to talk about.
+    sentence = league.phase === "upcoming" ? "The season has not started. Stretch." : "Nobody is on the board yet. First steps in take the lead.";
+  } else if (league.phase === "finished") {
     sentence = me.rank === 1 ? "You did it. The jackpot is yours." : `Final position: #${me.rank}. ${formatSteps(me.gapToLeader)} short of the jackpot.`;
   } else if (league.phase === "upcoming") {
     sentence = "The season has not started. Stretch.";
@@ -134,13 +137,14 @@ export function paisaHeroLine(season: Season, viewerId: string | null): { mood: 
   const { league } = season;
   const leader = league.players[0];
   const second = league.players[1];
-  if (!leader || league.phase === "upcoming") return { mood: "sleepy", text: "Nobody has walked yet. I could get used to this." };
+  if (!leader || leader.total === 0 || league.phase === "upcoming") return { mood: "sleepy", text: "Nobody has walked yet. I could get used to this." };
   if (league.phase === "finished") return { mood: "ko", text: `${leader.participant.name} caught me. It was a good run.` };
   const lead = second ? leader.total - second.total : leader.total;
   const closed = closedCount(league);
   const leaderChanged = closed >= 2 && leader.rankHistory[closed - 1] === 1 && leader.rankHistory[closed - 2] !== 1;
   const hour = istClock(league.nowMs).hour;
 
+  if (league.daysLeft === 0) return { mood: "panic", text: `Last day. ${leader.participant.name} can smell me.` };
   if (league.daysLeft < 7) return { mood: "panic", text: `${league.daysLeft + 1} days left. ${leader.participant.name} can smell me.` };
   if (leaderChanged) return { mood: "panic", text: `New leader: ${leader.participant.name}. I need to sit down.` };
   if (viewerId && leader.participant.id === viewerId) return { mood: "wink", text: "You are holding me. Do not drop me." };

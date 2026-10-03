@@ -12,16 +12,8 @@ const FILL: Record<Tone, string> = {
   ice: "#6cc4ff",
 };
 
-function burst(spikes: number, outer: number, inner: number): string {
-  return Array.from({ length: spikes * 2 }, (_, i) => {
-    const r = i % 2 ? inner : outer;
-    const a = (i * Math.PI) / spikes - Math.PI / 2;
-    // Squashed vertically so it reads as a comic-book burst, not a badge.
-    return `${i ? "L" : "M"}${(100 + r * Math.cos(a)).toFixed(1)} ${(70 + r * Math.sin(a) * 0.7).toFixed(1)}`;
-  }).join("") + "Z";
-}
-
-const BURST = burst(14, 96, 74);
+// A 14-point burst, squashed vertically so it reads as a comic-book shout rather than a badge.
+const BURST = "M100 2.8L116.5 19.5L141.7 9.5L146.1 29.5L175.1 28.1L166.7 47.5L193.6 55L174 70L193.6 85L166.7 92.5L175.1 111.9L146.1 110.5L141.7 130.5L116.5 120.5L100 137.2L83.5 120.5L58.3 130.5L53.9 110.5L24.9 111.9L33.3 92.5L6.4 85L26 70L6.4 55L33.3 47.5L24.9 28.1L53.9 29.5L58.3 9.5L83.5 19.5Z";
 
 interface SfxProps {
   /** The shout: K.O., LEAPFROG, COMBO x7, CHA-CHING. Keep it to a few characters. */

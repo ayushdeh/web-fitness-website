@@ -4,7 +4,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { neon, type NeonQueryFunction } from "@neondatabase/serverless";
 
 import { COMPETITION } from "./config";
-import { addDays, inCompetition, istDay } from "./dates";
+import { inCompetition, istDay, oldestOpenDay } from "./dates";
 import type { Dataset, DayEntry, Participant, Source, Workout, WorkoutType } from "./types";
 
 /**
@@ -290,7 +290,7 @@ export function booksClosed(nowMs: number = Date.now()): boolean {
  * Upserts step counts for one participant.
  *
  * - Days outside the competition, in the future, or with impossible values are skipped.
- * - Participants (and their phones) may only touch the last `lockAfterDays` days; the admin may touch any.
+ * - Participants (and their phones) may only touch days that are still open (see `oldestOpenDay`); the admin may touch any.
  * - A day the admin has verified can only be changed by the admin.
  * - Every change to a day that already had a value is recorded in `step_changes`.
  */
@@ -305,7 +305,7 @@ export async function writeDays(
   const q = sql();
   const nowMs = options.nowMs ?? Date.now();
   const today = istDay(nowMs);
-  const oldestOpen = addDays(today, -COMPETITION.lockAfterDays);
+  const oldestOpen = oldestOpenDay(today);
   const result: WriteResult = { written: [], skipped: [] };
 
   // Keep the last value given for each day.
@@ -410,7 +410,7 @@ export async function writeBuckets(
   const nowMs = options.nowMs ?? Date.now();
   if (booksClosed(nowMs)) return { totals: [], ignored: buckets.length };
   const today = istDay(nowMs);
-  const oldestOpen = addDays(today, -COMPETITION.lockAfterDays);
+  const oldestOpen = oldestOpenDay(today);
   const kept = buckets.filter(
     (b) =>
       inCompetition(b.day) &&

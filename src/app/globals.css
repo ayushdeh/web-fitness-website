@@ -751,9 +751,21 @@
   .face-arcade { background: var(--color-arcade); color: var(--color-paper); }
   .face-ink { background: var(--color-ink); color: var(--color-paper); }
   .face-player { background: var(--p); color: var(--p-ink); }
-  /* Secondary text on a bright face stays ink-toned. */
+  /* Secondary text and links on a bright face stay ink-toned; on a dark face they stay light. */
   :is(.face-jackpot, .face-frost, .face-ice, .face-pow, .face-go, .face-fire, .face-ko, .face-snow, .face-paper) .caption {
     color: var(--color-ink-2);
+  }
+  :is(.face-jackpot, .face-frost, .face-ice, .face-pow, .face-go, .face-fire, .face-ko, .face-snow, .face-paper) .link {
+    color: var(--color-ink);
+  }
+  :is(.face-grape, .face-arcade, .face-ink) :is(.caption, .link) {
+    color: color-mix(in srgb, var(--color-paper) 88%, transparent);
+  }
+  /* A plain card or well nested inside a coloured face goes back to the theme's own text colours. */
+  :is(.face-jackpot, .face-frost, .face-ice, .face-pow, .face-go, .face-fire, .face-ko, .face-snow, .face-paper, .face-grape, .face-arcade, .face-ink)
+    :is(.plate, .well):not([class*="face-"])
+    .caption {
+    color: var(--color-text-2);
   }
 }
 

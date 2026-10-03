@@ -94,6 +94,16 @@ export function dayNumber(day: string): number {
   return diffDays(day, COMPETITION.startDate) + 1;
 }
 
+/**
+ * The oldest day a participant (or their phone) may still write on `today`.
+ * Normally `lockAfterDays` back; during the set-up grace period, all the way to the start.
+ */
+export function oldestOpenDay(today: string): string {
+  if (today <= COMPETITION.onboardingEnds) return COMPETITION.startDate;
+  const open = addDays(today, -COMPETITION.lockAfterDays);
+  return open < COMPETITION.startDate ? COMPETITION.startDate : open;
+}
+
 export type Phase = "upcoming" | "live" | "finished";
 
 export function phaseOn(today: string): Phase {

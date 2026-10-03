@@ -21,6 +21,11 @@ export const COMPETITION = {
   maxStepsPerDay: 100_000,
   /** Phones may update a day for this many days after it ends; after that only the organiser can. */
   lockAfterDays: 3,
+  /**
+   * Set-up grace: until the end of this day nothing is locked, so everyone can
+   * connect their phone and backfill from 1 Oct. The lock applies from the next day.
+   */
+  onboardingEnds: "2026-10-11",
   /** Late wearables get until this instant (3 Jan 2027, 23:59 IST) to sync; then the books close. */
   finalSyncDeadline: "2027-01-03T18:29:59Z",
 } as const;

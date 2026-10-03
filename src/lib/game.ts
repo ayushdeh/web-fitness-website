@@ -786,6 +786,8 @@ export function buildSeason(dataset: Dataset): Season {
     if (i === 0) continue;
 
     const order = rankedAt(i);
+    // A brand-new league with nobody in it yet has no leader to announce.
+    if (!order.length) continue;
     if (order[0].cumulative[i] > 0 && order[0].rankHistory[i - 1] !== 1) {
       const previous = rankedAt(i - 1)[0];
       feed.push({ id: `leader:${days[i]}:${order[0].participant.id}`, kind: "leader", filter: "drama", day: days[i], atMs: at - 7000, participantId: order[0].participant.id, otherId: previous.participant.id, icon: "Coins", tone: "jackpot", title: `NEW LEADER. ${order[0].participant.name} is holding the jackpot${isToday ? ", for now" : ""}.`, detail: `Took #1 from ${previous.participant.name}. Lead: ${formatSteps(order[0].cumulative[i] - (order[1]?.cumulative[i] ?? 0))} steps.`, provisional: isToday });
@@ -800,6 +802,8 @@ export function buildSeason(dataset: Dataset): Season {
   }
 
   for (const boss of bosses) {
+    // With nobody in the league a boss has no HP, so there is nothing to report.
+    if (!boss.hp) continue;
     if (boss.status === "ko" && boss.koDay) {
       const slayer = nameOf.get(boss.dealers[0]?.participantId ?? "");
       feed.push({ id: `boss:${boss.week}:ko`, kind: "boss", filter: "system", day: boss.koDay, atMs: eventMs(days.indexOf(boss.koDay)) - 9000, participantId: boss.dealers[0]?.participantId ?? null, otherId: null, icon: "Swords", tone: "grape", title: `K.O. ${boss.name} is down.`, detail: slayer ? `${slayer} did the most damage: ${formatSteps(boss.dealers[0].damage)}.` : null, provisional: live && boss.koDay === league.today });

@@ -40,20 +40,13 @@ export function Ring({ value, goal, size = 72, children }: RingProps) {
 
 /* ───────────────────────────── BadgeSticker ───────────────────────────── */
 
-function polar(points: number, radius: (i: number) => number): string {
-  return Array.from({ length: points }, (_, i) => {
-    const a = (i / points) * Math.PI * 2 - Math.PI / 2;
-    const r = radius(i);
-    return `${i ? "L" : "M"}${(48 + r * Math.cos(a)).toFixed(1)} ${(48 + r * Math.sin(a)).toFixed(1)}`;
-  }).join("") + "Z";
-}
-
-const CIRCLE = polar(48, () => 40);
+// Frame outlines are literals, not computed, so server and browser render the identical string.
+const CIRCLE = "M48 8a40 40 0 1 0 0 80a40 40 0 1 0 0-80Z";
 const FRAME: Record<Rarity, string> = {
   common: CIRCLE,
-  rare: polar(96, (i) => 40 + 3 * Math.cos((16 * i * Math.PI * 2) / 96)),
+  rare: "M48 5L50.7 6.6L53 9.8L55.2 11.7L58 10.8L61.3 8.7L64.5 8.3L66.4 10.8L67.3 14.7L68.6 17.2L71.4 17.5L75.4 16.8L78.4 17.6L79.2 20.6L78.5 24.6L78.8 27.4L81.3 28.8L85.2 29.6L87.7 31.5L87.3 34.7L85.2 38L84.3 40.8L86.2 43L89.4 45.3L91 48L89.4 50.7L86.2 53L84.3 55.2L85.2 58L87.3 61.3L87.7 64.5L85.2 66.4L81.3 67.3L78.8 68.6L78.5 71.4L79.2 75.4L78.4 78.4L75.4 79.2L71.4 78.5L68.6 78.8L67.3 81.3L66.4 85.2L64.5 87.7L61.3 87.3L58 85.2L55.2 84.3L53 86.2L50.7 89.4L48 91L45.3 89.4L43 86.2L40.8 84.3L38 85.2L34.7 87.3L31.5 87.7L29.6 85.2L28.7 81.3L27.4 78.8L24.6 78.5L20.6 79.2L17.6 78.4L16.8 75.4L17.5 71.4L17.2 68.6L14.7 67.3L10.8 66.4L8.3 64.5L8.7 61.3L10.8 58L11.7 55.2L9.8 53L6.6 50.7L5 48L6.6 45.3L9.8 43L11.7 40.8L10.8 38L8.7 34.7L8.3 31.5L10.8 29.6L14.7 28.8L17.2 27.4L17.5 24.6L16.8 20.6L17.6 17.6L20.6 16.8L24.6 17.5L27.4 17.2L28.7 14.7L29.6 10.8L31.5 8.3L34.7 8.7L38 10.8L40.8 11.7L43 9.8L45.3 6.6Z",
   epic: "M48 6L84 18V46C84 68 68 82 48 90C28 82 12 68 12 46V18Z",
-  legendary: polar(32, (i) => (i % 2 ? 37 : 44)),
+  legendary: "M48 4L55.2 11.7L64.8 7.3L68.6 17.2L79.1 16.9L78.8 27.4L88.7 31.2L84.3 40.8L92 48L84.3 55.2L88.7 64.8L78.8 68.6L79.1 79.1L68.6 78.8L64.8 88.7L55.2 84.3L48 92L40.8 84.3L31.2 88.7L27.4 78.8L16.9 79.1L17.2 68.6L7.3 64.8L11.7 55.2L4 48L11.7 40.8L7.3 31.2L17.2 27.4L16.9 16.9L27.4 17.2L31.2 7.3L40.8 11.7Z",
   cursed: CIRCLE,
 };
 const FACE: Record<Rarity, { fill: string; glyph: string }> = {
@@ -90,7 +83,20 @@ export function BadgeSticker({ id, earned, progress = 0, size = 72, className }:
             <path d={frame} fill="#fff" stroke="#fff" strokeWidth="8" />
             <path d={frame} fill={face.fill} stroke={INK} strokeWidth="3" />
             {def.rarity === "common" && <circle cx="48" cy="48" r="32" fill="none" stroke={INK} strokeWidth="2" strokeDasharray="1 5" strokeLinecap="round" />}
-            {def.rarity === "legendary" && <circle cx="48" cy="48" r="30" fill="#ffd23f" stroke={INK} strokeWidth="2" />}
+            {def.rarity === "legendary" && (
+              <>
+                {/* Holo foil, not gold: gold means money. */}
+                <linearGradient id="badge-holo" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stopColor="#ff5da2" />
+                  <stop offset="0.35" stopColor="#ffb86b" />
+                  <stop offset="0.6" stopColor="#2ed47a" />
+                  <stop offset="0.8" stopColor="#6cc4ff" />
+                  <stop offset="1" stopColor="#7a5cff" />
+                </linearGradient>
+                <circle cx="48" cy="48" r="30" fill="url(#badge-holo)" stroke={INK} strokeWidth="2" />
+                <circle cx="48" cy="48" r="23" fill="#fff6e0" opacity="0.9" />
+              </>
+            )}
             {def.rarity === "cursed" && (
               <>
                 <circle cx="48" cy="48" r="34" fill="none" stroke="#ff4b3e" strokeWidth="4" />
@@ -101,7 +107,10 @@ export function BadgeSticker({ id, earned, progress = 0, size = 72, className }:
         ) : (
           <>
             <path d={frame} fill="var(--color-line)" stroke="var(--color-edge)" strokeWidth="2" strokeDasharray="4 4" />
-            <circle cx="48" cy="48" r="45" fill="none" stroke="var(--color-arcade)" strokeWidth="4" strokeLinecap="round" pathLength={100} strokeDasharray={`${Math.round(Math.max(0, Math.min(1, progress)) * 100)} 100`} transform="rotate(-90 48 48)" />
+            {/* No ring at zero: a round cap on a zero-length dash would draw a stray dot. */}
+            {progress > 0.005 && (
+              <circle cx="48" cy="48" r="45" fill="none" stroke="var(--color-arcade)" strokeWidth="4" strokeLinecap="round" pathLength={100} strokeDasharray={`${Math.round(Math.min(1, progress) * 100)} 100`} transform="rotate(-90 48 48)" />
+            )}
           </>
         )}
       </svg>
@@ -119,18 +128,14 @@ export function BadgeSticker({ id, earned, progress = 0, size = 72, className }:
 }
 
 export const RARITY_LABEL: Record<Rarity, string> = { common: "Common", rare: "Rare", epic: "Epic", legendary: "Legendary", cursed: "Cursed" };
-export const RARITY_TONE: Record<Rarity, "frost" | "go" | "grape" | "jackpot" | "ink"> = { common: "frost", rare: "go", epic: "grape", legendary: "jackpot", cursed: "ink" };
+/** Chip colour per rarity. Legendary is fire, not gold: jackpot yellow is reserved for money. */
+export const RARITY_TONE: Record<Rarity, "frost" | "go" | "grape" | "fire" | "ink"> = { common: "frost", rare: "go", epic: "grape", legendary: "fire", cursed: "ink" };
 
 /* ───────────────────────────── BossBlob ───────────────────────────── */
 
 const BODY: Record<BossDef["body"], string> = {
   blob: "M24 110C16 60 44 24 80 24C116 24 144 60 136 110C132 136 108 144 80 144C52 144 28 136 24 110Z",
-  spiky:
-    Array.from({ length: 24 }, (_, i) => {
-      const r = i % 2 ? 50 : 62;
-      const a = (i / 24) * Math.PI * 2 - Math.PI / 2;
-      return `${i ? "L" : "M"}${(80 + r * Math.cos(a)).toFixed(1)} ${(84 + r * Math.sin(a)).toFixed(1)}`;
-    }).join("") + "Z",
+  spiky: "M80 22L92.9 35.7L111 30.3L115.4 48.6L133.7 53L128.3 71.1L142 84L128.3 96.9L133.7 115L115.4 119.4L111 137.7L92.9 132.3L80 146L67.1 132.3L49 137.7L44.6 119.4L26.3 115L31.7 96.9L18 84L31.7 71.1L26.3 53L44.6 48.6L49 30.3L67.1 35.7Z",
   tall: "M80 16C100 16 116 32 116 52V108C116 128 100 144 80 144C60 144 44 128 44 108V52C44 32 60 16 80 16Z",
 };
 

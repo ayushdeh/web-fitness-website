@@ -18,13 +18,12 @@ interface PaisaProps {
 const INK = "#17132a";
 const line = { stroke: INK, strokeWidth: 4, fill: "none" } as const;
 
-function star(cx: number, cy: number, outer: number, inner: number): string {
-  return Array.from({ length: 10 }, (_, i) => {
-    const r = i % 2 ? inner : outer;
-    const a = (i * Math.PI) / 5 - Math.PI / 2;
-    return `${i ? "L" : "M"}${(cx + r * Math.cos(a)).toFixed(1)} ${(cy + r * Math.sin(a)).toFixed(1)}`;
-  }).join("") + "Z";
-}
+// Five-point stars for the "hype" eyes and the "ko" halo.
+const STAR = {
+  leftEye: "M46 51L47.8 55.6L52.7 55.8L48.9 58.9L50.1 63.7L46 61L41.9 63.7L43.1 58.9L39.3 55.8L44.2 55.6Z",
+  rightEye: "M74 51L75.8 55.6L80.7 55.8L76.9 58.9L78.1 63.7L74 61L69.9 63.7L71.1 58.9L67.3 55.8L72.2 55.6Z",
+  halo: ["M34 7L35.2 10.4L38.8 10.5L35.9 12.6L36.9 16L34 14L31.1 16L32.1 12.6L29.2 10.5L32.8 10.4Z", "M60 0L61.2 3.4L64.8 3.5L61.9 5.6L62.9 9L60 7L57.1 9L58.1 5.6L55.2 3.5L58.8 3.4Z", "M86 7L87.2 10.4L90.8 10.5L87.9 12.6L88.9 16L86 14L83.1 16L84.1 12.6L81.2 10.5L84.8 10.4Z"],
+};
 
 function Face({ mood }: { mood: PaisaMood }) {
   switch (mood) {
@@ -32,8 +31,8 @@ function Face({ mood }: { mood: PaisaMood }) {
       return (
         <>
           <g className="paisa-eyes">
-            <path d={star(46, 58, 7, 3)} fill={INK} />
-            <path d={star(74, 58, 7, 3)} fill={INK} />
+            <path d={STAR.leftEye} fill={INK} />
+            <path d={STAR.rightEye} fill={INK} />
           </g>
           <path d="M46 72Q60 92 74 72Z" fill={INK} stroke={INK} strokeWidth="3" />
           <ellipse cx="60" cy="82" rx="7" ry="4" fill="#ff5da2" />
@@ -78,9 +77,9 @@ function Face({ mood }: { mood: PaisaMood }) {
         <>
           <path d="M41 53l10 10M51 53l-10 10M69 53l10 10M79 53l-10 10" {...line} />
           <path d="M50 78H70" {...line} />
-          <path d={star(34, 12, 5, 2)} fill="#fff" stroke={INK} strokeWidth="2" />
-          <path d={star(60, 5, 5, 2)} fill="#fff" stroke={INK} strokeWidth="2" />
-          <path d={star(86, 12, 5, 2)} fill="#fff" stroke={INK} strokeWidth="2" />
+          {STAR.halo.map((d) => (
+            <path key={d} d={d} fill="#fff" stroke={INK} strokeWidth="2" />
+          ))}
         </>
       );
     default:

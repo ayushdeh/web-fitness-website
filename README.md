@@ -1,36 +1,88 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Winter Arc-ade
 
-## Getting Started
+The scoreboard for our step race: 1 Oct to 31 Dec 2026, ₹5,000 each, highest total steps takes the pot.
 
-First, run the development server:
+Built with Next.js 16 (App Router), Tailwind CSS v4 and Motion. Runs on Vercel's free tier with a Neon Postgres database.
+
+## Run it
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open http://localhost:3000. With no environment variables set, the site runs on **sample data** (eight made-up players), so you can look around straight away. The footer has a "View as" picker and a time machine for previewing any day of the season.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+npm test
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+runs the checks on the parts that decide money: ranking, the lock window, the audit trail, what phones are allowed to post, and the Google Health sync. The database tests use an in-process Postgres, so they need no set-up.
 
-## Learn More
+## Put it on Vercel
 
-To learn more about Next.js, take a look at the following resources:
+1. Push this folder to a GitHub repository and import it in Vercel.
+2. In the project's **Storage** tab, add **Neon Postgres** from the Marketplace. This sets `DATABASE_URL`. Pick the Singapore region (`vercel.json` already runs the functions in `sin1`, next door).
+3. Under **Settings → Environment Variables**, add:
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+   | Variable | What it is |
+   |---|---|
+   | `ADMIN_SECRET` | Your organiser password for `/admin`. 20+ random characters. It also signs login cookies and encrypts tokens, so do not change it mid-season. |
+   | `CRON_SECRET` | Any random string. Vercel Cron sends it to `/api/cron/sync` once a day. |
+   | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional. Only if you use the Google Health route below. |
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+4. Redeploy. The tables are created on the first request.
+5. Open `/admin`, sign in with `ADMIN_SECRET`, and add each player. Every player gets a **personal join link**; send it to them privately. Opening it signs their browser in and shows their phone set-up steps on the **Log** page.
 
-## Deploy on Vercel
+`.env.example` lists the same variables for local development (copy it to `.env.local`).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Getting steps in
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+There is no single API that covers everyone, so the site accepts steps four ways. All of them end up in the same table, and every player declares **one** source for the season.
+
+| Route | Who it suits | How it works | Trust |
+|---|---|---|---|
+| **Google Health API** | Android, Fitbit, Pixel Watch. Possibly iPhone and Garmin too (see below). | The player taps "Connect Google Health" once; the server pulls daily totals from Google. Nothing is posted from the phone. | Highest: players never hold a key that can post numbers. |
+| **Health Auto Export** (iPhone app) | iPhone and Apple Watch; Garmin via Apple Health. | The app posts hourly step buckets to `/api/ingest` with the player's key. One-tap set-up links are on the Log page. Automations need the app's Premium tier (about ₹199 a month or ₹699 a year). | Medium: the phone posts the numbers. |
+| **iOS Shortcut** | iPhone, free. | A Shortcut reads the last few days from Health and posts them. More set-up per person. | Medium. |
+| **HC Webhook** (Android app) | Android without Google Health. | Reads Health Connect and posts raw step records. Only looks back 48 hours per sync. | Medium. |
+| **Typed in** | Anyone, any time. | The Log page's number pad. Marked "manual" and listed in the public ledger. | Lowest: back it with a screenshot. |
+
+Things worth knowing before you tell friends what to install:
+
+- **Strava cannot be used.** Its API has no step counts at all, and its terms (June 2026) forbid showing one user's activities to other users. Workouts for the feed come from the same phone routes as the steps.
+- **Garmin's own API is closed** to personal projects. Garmin wearers turn on sharing to Apple Health or Health Connect inside Garmin Connect and then use the iPhone or Android route. They need to open Garmin Connect once a day.
+- **iPhones cannot read Health data while locked**, so automatic syncs are opportunistic. The Log page tells players to trigger the sync when they open WhatsApp.
+- **Test Google Health first.** Google's developer pages currently say they are "not onboarding new projects", although new personal projects have been reported working. Before relying on it, create a Google Cloud project, enable the Google Health API, add an OAuth "Web application" client with the redirect URI `https://YOUR-DOMAIN/api/google/callback`, set the consent screen to **In production** (in "Testing", tokens expire after 7 days), and connect your own account. If your steps appear, it works. Then check one iPhone user and one Garmin or Samsung user: Google documents that the Google Health app passes Apple Health and Health Connect data through, but nobody has confirmed it independently. The endpoint shapes in `src/lib/google-health.ts` follow Google's v4 reference and have not been run against a live account.
+- Paid aggregators (Terra, Junction, ROOK) start at $300 to $900 a month. Not worth it for a friends' pot.
+
+### What keeps it honest
+
+- Days lock 3 days after they end; after that only the organiser can change them (`/admin`), with a reason.
+- Every change to a past day is recorded and shown in the public ledger on the Log page.
+- A day of 35,000 steps or more is flagged for proof. So is any hour above 12,000.
+- Manually typed entries inside Health Connect are dropped when the app reports them.
+- The organiser can mark days as verified after checking a screenshot. Do that weekly for everyone, and fully for the top three before paying out.
+- Final sync deadline: 3 Jan 2027, 23:59 IST.
+
+None of this stops a determined cheat with a phone shaker. The rules page says what happens then.
+
+## Where things are
+
+| Path | What lives there |
+|---|---|
+| `src/lib/config.ts` | Dates, buy-in, daily goal, lock window. Change the season here. |
+| `src/lib/league.ts` | Standings. The only place rank is decided: total steps, descending. |
+| `src/lib/game.ts` | The for-fun layer: XP, stickers, bosses, Week Cup, feed. Never touches a step count. |
+| `src/lib/coach.ts` | The "what do I do today" sentence and Paisa's lines. |
+| `src/lib/ingest.ts` | Parsers for what phones post. |
+| `src/lib/store.ts` | Postgres: schema, lock rules, audit trail. |
+| `src/lib/google-health.ts` | Google Health OAuth and sync. |
+| `src/lib/demo.ts` | The sample league. |
+| `src/components/kit/` | Shared components: Paisa, avatars, stickers, bosses, tiles. See them all at `/kit`. |
+| `src/app/` | Pages and API routes. |
+| `docs/DESIGN.md` | The design specification the site was built from. |
+
+## Not built yet
+
+Reactions and taunts in the feed, streak savers, screenshot uploads (audit over WhatsApp for now), a head-to-head page, and the New Year finale reveal. `docs/DESIGN.md` describes all of them.

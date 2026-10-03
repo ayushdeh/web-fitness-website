@@ -60,43 +60,21 @@ export function initialsOf(name: string): string {
   return letters.toUpperCase();
 }
 
-function polar(cx: number, cy: number, r: number, turns: number): string {
-  const angle = turns * Math.PI * 2 - Math.PI / 2;
-  return `${(cx + r * Math.cos(angle)).toFixed(1)} ${(cy + r * Math.sin(angle)).toFixed(1)}`;
-}
-
-function polygon(points: number, r: number): string {
-  return `M${Array.from({ length: points }, (_, i) => polar(32, 32, r, i / points)).join("L")}Z`;
-}
-
-function burst(spikes: number, outer: number, inner: number): string {
-  return `M${Array.from({ length: spikes * 2 }, (_, i) => polar(32, 32, i % 2 ? inner : outer, i / (spikes * 2))).join("L")}Z`;
-}
-
-/** A circle whose edge is a ring of `bumps` outward arcs. */
-function scallop(bumps: number, r: number): string {
-  const chord = 2 * r * Math.sin(Math.PI / bumps);
-  const arc = (chord / 2) * 1.08;
-  const points = Array.from({ length: bumps }, (_, i) => polar(32, 32, r, i / bumps));
-  return `M${points[0]}${points
-    .slice(1)
-    .concat(points[0])
-    .map((p) => `A${arc.toFixed(1)} ${arc.toFixed(1)} 0 0 1 ${p}`)
-    .join("")}Z`;
-}
-
-/** Outline paths in a 64×64 box, drawn with round joins. */
+/**
+ * Outline paths in a 64×64 box, drawn with round joins. They are written out as literals
+ * (not computed) so the server and the browser always render the identical string.
+ */
 export const SHAPE_PATHS: Record<ShapeName, string> = {
   circle: "M32 5a27 27 0 1 0 0 54a27 27 0 1 0 0-54Z",
   squircle: "M19 5h26a14 14 0 0 1 14 14v26a14 14 0 0 1-14 14H19A14 14 0 0 1 5 45V19A14 14 0 0 1 19 5Z",
-  starburst: burst(8, 29, 22),
-  hexagon: polygon(6, 29),
+  starburst: "M32 3L40.4 11.7L52.5 11.5L52.3 23.6L61 32L52.3 40.4L52.5 52.5L40.4 52.3L32 61L23.6 52.3L11.5 52.5L11.7 40.4L3 32L11.7 23.6L11.5 11.5L23.6 11.7Z",
+  hexagon: "M32 3L57.1 17.5L57.1 46.5L32 61L6.9 46.5L6.9 17.5Z",
   diamond: "M32 3L61 32L32 61L3 32Z",
   shield: "M8 7h48v27c0 13-9 21-24 26C17 55 8 47 8 34Z",
   blob: "M34 5c12-1 22 7 25 18s0 24-9 30-24 8-34 1S3 36 7 24 22 6 34 5Z",
-  flower: scallop(6, 20),
-  cloud: scallop(9, 23),
+  flower: "M32 12A10.8 10.8 0 0 1 49.3 22A10.8 10.8 0 0 1 49.3 42A10.8 10.8 0 0 1 32 52A10.8 10.8 0 0 1 14.7 42A10.8 10.8 0 0 1 14.7 22A10.8 10.8 0 0 1 32 12Z",
+  cloud: "M32 9A8.5 8.5 0 0 1 46.8 14.4A8.5 8.5 0 0 1 54.7 28A8.5 8.5 0 0 1 51.9 43.5A8.5 8.5 0 0 1 39.9 53.6A8.5 8.5 0 0 1 24.1 53.6A8.5 8.5 0 0 1 12.1 43.5A8.5 8.5 0 0 1 9.3 28A8.5 8.5 0 0 1 17.2 14.4A8.5 8.5 0 0 1 32 9Z",
   ticket: "M5 12h54v13a7 7 0 0 0 0 14v13H5V39a7 7 0 0 0 0-14Z",
-  cog: burst(10, 29, 23),
-  pentagon: polygon(5, 30),
+  cog: "M32 3L39.1 10.1L49 8.5L50.6 18.5L59.6 23L55 32L59.6 41L50.6 45.5L49 55.5L39.1 53.9L32 61L24.9 53.9L15 55.5L13.4 45.5L4.4 41L9 32L4.4 23L13.4 18.5L15 8.5L24.9 10.1Z",
+  pentagon: "M32 2L60.5 22.7L49.6 56.3L14.4 56.3L3.5 22.7Z",
 };

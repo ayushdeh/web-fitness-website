@@ -51,9 +51,13 @@ export function IconCoin({ name, icon: Glyph, tone = "frost", size = 32 }: { nam
   );
 }
 
-/** The ticket stub that marks anything which does not decide the pot. */
-export function ForFun({ className }: { className?: string }) {
-  return <span className={`for-fun ${className ?? ""}`}>For fun</span>;
+/** The ticket stub that marks anything which does not decide the pot. `flat` drops the tilt where the tilt budget is spent. */
+export function ForFun({ className, flat = false }: { className?: string; flat?: boolean }) {
+  return (
+    <span className={`for-fun ${className ?? ""}`} style={flat ? { rotate: "0deg" } : undefined}>
+      For fun
+    </span>
+  );
 }
 
 /**
@@ -62,14 +66,16 @@ export function ForFun({ className }: { className?: string }) {
  */
 export function SectionTitle({ title, sub, tone = "jackpot", tilt = -2, action }: { title: string; sub?: string; tone?: Tone; tilt?: number; action?: ReactNode }) {
   return (
-    <div className="mb-4 flex flex-wrap items-end justify-between gap-x-4 gap-y-3 lg:mb-6">
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+    <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 lg:mb-6">
+      {/* The title and its action share one row, even on a phone; the subtitle wraps underneath. */}
+      <div className="flex w-full items-center justify-between gap-3 lg:w-auto">
         <h2 className={`sticker title face-${tone} !px-4 !py-2`} style={{ rotate: `${tilt}deg` }}>
           {title}
         </h2>
-        {sub && <p className="caption max-w-[40ch]">{sub}</p>}
+        {action && <div className="shrink-0 lg:hidden">{action}</div>}
       </div>
-      {action}
+      {sub && <p className="caption max-w-[40ch] lg:flex-1">{sub}</p>}
+      {action && <div className="hidden shrink-0 lg:block">{action}</div>}
     </div>
   );
 }
