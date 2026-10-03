@@ -52,11 +52,12 @@ export function TabBar({ snow }: { snow: boolean }) {
   const logActive = isActive(pathname, "/sync");
   return (
     <nav className="fixed inset-x-0 bottom-0 z-40 border-t-[3px] border-edge bg-card pb-[env(safe-area-inset-bottom)] lg:hidden" aria-label="Main">
-      {snow && <SnowCap />}
+      {snow && <SnowCap className="!-top-2 !h-4" />}
       <div className="mx-auto flex max-w-[560px] items-end px-2">
         {TABS.slice(0, 2).map(tab)}
         <Link href="/sync" aria-current={logActive ? "page" : undefined} className="flex flex-1 flex-col items-center gap-1 pb-[5px]">
-          <span className="-mt-6 flex h-[60px] w-[60px] items-center justify-center rounded-full border-[3px] border-ink bg-jackpot text-ink shadow-[0_4px_0_#17132a] active:translate-y-1 active:shadow-none">
+          {/* Raised above the bar, and above the snow drift that sits on the bar's top edge. */}
+          <span className="relative z-[3] -mt-6 flex h-[60px] w-[60px] items-center justify-center rounded-full border-[3px] border-ink bg-jackpot text-ink shadow-[0_4px_0_#17132a] active:translate-y-1 active:shadow-none">
             <Footprints size={26} strokeWidth={2.5} aria-hidden="true" />
           </span>
           <span className="label !text-[10px] text-text">Log</span>

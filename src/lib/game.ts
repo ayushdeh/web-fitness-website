@@ -560,7 +560,10 @@ export function buildSeason(dataset: Dataset): Season {
     const dateBadge = (badgeId: string, day: string, target: number) => {
       const index = days.indexOf(day);
       const done = index >= 0 && daily[index] >= target;
-      earn(badgeId, done ? index : -1, index >= 0 ? daily[index] / target : 0, index >= 0 ? `${compactSteps(daily[index])} of ${compactSteps(target)} on ${formatDay(day)}` : `Opens ${formatDay(day)}`);
+      // Once the day has closed without the target, it cannot be earned any more: no progress to show.
+      const missed = index >= 0 && index < closed && !done;
+      const hint = index < 0 ? `Opens ${formatDay(day)}` : missed ? `Missed on ${formatDay(day)} (${compactSteps(daily[index])} of ${compactSteps(target)})` : `${compactSteps(daily[index])} of ${compactSteps(target)} on ${formatDay(day)}`;
+      earn(badgeId, done ? index : -1, index >= 0 && !missed ? daily[index] / target : 0, hint);
     };
     /** Longest run of closed days satisfying `test`, and the index where it first reached `target`. */
     const runOf = (target: number, test: (i: number) => boolean) => {

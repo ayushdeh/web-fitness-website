@@ -83,7 +83,7 @@ export function Scorebug({ season, viewerId }: { season: Season; viewerId: strin
             ) : (
               <div className="num num-md">{league.phase === "finished" ? "Final" : `${league.totalDays}d`}</div>
             )}
-            <div className={`label !text-[10px] ${season.sprint ? "" : "text-text-2"}`}>{league.phase === "finished" ? "Season over" : `Left · day ${Math.max(1, league.dayNumber)} of ${league.totalDays}`}</div>
+            <div className={`label whitespace-nowrap !text-[10px] ${season.sprint ? "" : "text-text-2"}`}>{league.phase === "finished" ? "Season over" : `Left · day ${Math.max(1, league.dayNumber)}/${league.totalDays}`}</div>
           </div>
         </div>
         <div className={cell}>
