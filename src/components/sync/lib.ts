@@ -9,6 +9,7 @@ export const SOURCE_LABEL: Record<Source, string> = {
   "apple-health": "Apple Health",
   "health-connect": "Health Connect",
   "google-health": "Google Health",
+  whoop: "WHOOP",
   garmin: "Garmin",
   manual: "Manual",
   admin: "Organiser",
@@ -80,12 +81,14 @@ export function healthAutoExportLink(origin: string, key: string, kind: "live" |
   return `com.HealthExport://automation?${params.join("&")}`;
 }
 
-export type SourceId = "google" | "iphone-auto" | "iphone-shortcut" | "android-webhook" | "garmin" | "scripts";
+export type SourceId = "google" | "whoop" | "iphone-auto" | "iphone-shortcut" | "android-webhook" | "garmin" | "scripts";
 
 /** Which set-up path most likely fits a declared device. Null when the device gives no hint. */
 export function suggestSource(device: string): SourceId | null {
   const text = device.toLowerCase();
   if (!text.trim()) return null;
+  // A WHOOP wearer usually names their phone too ("WHOOP + iPhone"); the band is what counts.
+  if (/whoop/.test(text)) return "whoop";
   if (/garmin/.test(text)) return "garmin";
   if (/iphone|apple|ios/.test(text)) return "iphone-auto";
   if (/fitbit|pixel|google|android|samsung|galaxy|xiaomi|redmi|mi band|amazfit|oneplus|noise|boat|realme|oppo|vivo|health connect/.test(text)) return "google";

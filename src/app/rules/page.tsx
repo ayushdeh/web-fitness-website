@@ -22,7 +22,7 @@ export const metadata: Metadata = {
   description: "How the Winter Arc step race is counted, checked and paid out.",
 };
 
-const SOURCES = ["Apple Health", "Google Health / Fitbit", "Health Connect", "Garmin Connect"];
+const SOURCES = ["Apple Health", "Google Health / Fitbit", "Health Connect", "Garmin Connect", "WHOOP"];
 const SHOWN = ["Steps", "Distance", "Active minutes", "Calories", "Workouts"];
 const NEVER_SHOWN = ["Routes", "Maps", "Heart rate"];
 
@@ -409,6 +409,13 @@ export default async function RulesPage() {
                 <p>The site shows steps, distance, active minutes, calories and workouts. No routes, no maps, no heart rate.</p>
                 <ChipGroup label="Shown to the group" items={SHOWN} icon={Check} />
                 <ChipGroup label="Never shown" items={NEVER_SHOWN} icon={X} />
+                <p className="caption">
+                  The whole story, including what is kept from Google Health and WHOOP, is on the{" "}
+                  <Link href="/privacy" className="link">
+                    privacy page
+                  </Link>
+                  .
+                </p>
               </Ticket>
             </Reveal>
           </div>

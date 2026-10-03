@@ -36,7 +36,7 @@ const STEPS: Step[] = [
     short: "Organiser secret",
     text: (
       <>
-        Add <Env>ADMIN_SECRET</Env>, twelve characters or more. It is the password for this page. It also signs every sign-in cookie and locks the Google tokens, so changing it later signs everyone out.
+        Add <Env>ADMIN_SECRET</Env>, twelve characters or more. It is the password for this page. It also signs every sign-in cookie and locks the Google and WHOOP tokens, so changing it later signs everyone out and disconnects every linked account.
       </>
     ),
   },
@@ -58,6 +58,18 @@ const STEPS: Step[] = [
     text: (
       <>
         Optional. With <Env>GOOGLE_CLIENT_ID</Env> and <Env>GOOGLE_CLIENT_SECRET</Env> the server pulls steps for Fitbit, Pixel Watch and Google Health users by itself.
+      </>
+    ),
+  },
+  {
+    flag: "whoop",
+    title: "Add WHOOP keys",
+    short: "WHOOP",
+    optional: true,
+    text: (
+      <>
+        Optional. With <Env>WHOOP_CLIENT_ID</Env> and <Env>WHOOP_CLIENT_SECRET</Env> from a WHOOP developer app, the server pulls the band&apos;s own step count for WHOOP wearers. The app&apos;s redirect URL ends in{" "}
+        <Env>/api/whoop/callback</Env> and it needs the <Env>read:cycles</Env> and <Env>offline</Env> scopes.
       </>
     ),
   },
@@ -120,7 +132,7 @@ export function SetupChecklist({ setup }: { setup: SetupFlags }) {
 /** The same checks as one compact row, for the signed-in organiser. */
 export function SetupStatus({ setup }: { setup: SetupFlags }) {
   return (
-    <ul className="grid gap-[var(--card-gap)] sm:grid-cols-2 lg:grid-cols-4">
+    <ul className="grid gap-[var(--card-gap)] sm:grid-cols-2 lg:grid-cols-3">
       {STEPS.filter((step) => step.flag).map((step) => (
         <li key={step.short} className="plate plate-sm flex items-center justify-between gap-2 px-3 py-2.5">
           <span className="min-w-0 truncate font-extrabold">{step.short}</span>

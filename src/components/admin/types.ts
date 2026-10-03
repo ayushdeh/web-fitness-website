@@ -28,12 +28,14 @@ export interface SetupFlags {
   adminSecret: boolean;
   cronSecret: boolean;
   google: boolean;
+  whoop: boolean;
 }
 
 export const SOURCE_LABEL: Record<Source, string> = {
   "apple-health": "Apple Health",
   "health-connect": "Health Connect",
   "google-health": "Google Health",
+  whoop: "WHOOP",
   garmin: "Garmin",
   manual: "Typed in",
   admin: "Organiser",

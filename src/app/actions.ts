@@ -32,6 +32,7 @@ import {
   writeWorkouts,
 } from "@/lib/store";
 import type { WorkoutType } from "@/lib/types";
+import { disconnectWhoop, syncAllWhoop, whoopConfigured } from "@/lib/whoop";
 
 /** What every form action reports back to its form. */
 export interface ActionState {
@@ -151,6 +152,13 @@ export async function disconnectGoogleAction(): Promise<void> {
   refreshEverything();
 }
 
+export async function disconnectWhoopAction(): Promise<void> {
+  const participantId = await getViewerId();
+  if (!hasDatabase() || !participantId) return;
+  await disconnectWhoop(participantId);
+  refreshEverything();
+}
+
 export async function signOutAction(): Promise<void> {
   await signOut();
   refreshEverything();
@@ -266,14 +274,19 @@ export async function verifyDaysAction(_previous: ActionState | null, form: Form
 export async function syncNowAction(): Promise<ActionState> {
   if (!(await isAdmin())) return NOT_ADMIN;
   if (!hasDatabase()) return SAMPLE_MODE;
-  if (!googleConfigured()) return { ok: false, message: "Google Health is not configured, so there is nothing for the server to pull." };
-  const outcomes = await syncAllGoogle({ full: true });
+  if (!googleConfigured() && !whoopConfigured()) return { ok: false, message: "Neither Google Health nor WHOOP is configured, so there is nothing for the server to pull." };
+  const [google, whoop] = await Promise.all([syncAllGoogle({ full: true }), syncAllWhoop({ full: true })]);
   refreshEverything();
+  const outcomes = [...google.map((o) => ({ ...o, provider: "Google Health" })), ...whoop.map((o) => ({ ...o, provider: "WHOOP" }))];
   const failed = outcomes.filter((o) => !o.ok);
+  // A WHOOP link already being synced (by a page view, say) is left to that sync.
+  const busy = whoop.filter((o) => o.busy).length;
+  const synced = outcomes.length - failed.length - busy;
+  const busyNote = busy ? ` ${busy} already syncing.` : "";
   return {
     ok: failed.length === 0,
     message: failed.length
-      ? `${outcomes.length - failed.length} synced, ${failed.length} failed: ${failed.map((f) => `${f.participantId} (${f.error})`).join("; ")}`
-      : `Synced ${outcomes.length} Google Health connection${outcomes.length === 1 ? "" : "s"}.`,
+      ? `${synced} synced, ${failed.length} failed: ${failed.map((f) => `${f.participantId}, ${f.provider} (${f.error})`).join("; ")}.${busyNote}`
+      : `Synced ${synced} linked account${synced === 1 ? "" : "s"}.${busyNote}`,
   };
 }

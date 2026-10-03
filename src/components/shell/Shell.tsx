@@ -155,6 +155,9 @@ export function Footer({ season, viewerId, theme, demoDay }: FooterProps) {
             <Link href="/sync#ledger" className="link inline-flex min-h-11 items-center">
               Edit ledger
             </Link>
+            <Link href="/privacy" className="link inline-flex min-h-11 items-center">
+              Privacy
+            </Link>
             <Link href="/admin" className="link inline-flex min-h-11 items-center">
               Organiser
             </Link>

@@ -12,6 +12,7 @@ import { getDataset, getSeason } from "@/lib/data";
 import { googleConfigured } from "@/lib/google-health";
 import { adminConfigured, isAdmin } from "@/lib/session";
 import { hasDatabase, listChanges, listConnections, listSuspectBuckets, type StepChange } from "@/lib/store";
+import { whoopConfigured } from "@/lib/whoop";
 
 export const metadata: Metadata = {
   title: "Organiser",
@@ -38,6 +39,7 @@ export default async function AdminPage() {
     // Presence only; the value is never read into the page.
     cronSecret: Boolean(process.env.CRON_SECRET),
     google: googleConfigured(),
+    whoop: whoopConfigured(),
   };
 
   // (a) Not configured yet: nothing here can work, so show what is missing.
@@ -93,8 +95,10 @@ export default async function AdminPage() {
     listChanges(40).catch<StepChange[] | null>(failed),
     listSuspectBuckets().catch<SuspectHour[] | null>(failed),
     // The token column stays on the server: only the fields the page shows are copied out.
-    listConnections("google-health")
-      .then<ConnectionView[] | null>((rows) => rows.map(({ participantId, connectedAt, lastSyncAt, lastError }) => ({ participantId, connectedAt, lastSyncAt, lastError })))
+    Promise.all([listConnections("google-health"), listConnections("whoop")])
+      .then<ConnectionView[] | null>((lists) =>
+        lists.flat().map(({ participantId, provider, connectedAt, lastSyncAt, lastError }) => ({ participantId, provider, connectedAt, lastSyncAt, lastError })),
+      )
       .catch<ConnectionView[] | null>(failed),
   ]);
 

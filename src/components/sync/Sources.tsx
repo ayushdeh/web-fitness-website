@@ -1,7 +1,7 @@
-import { Ban, ChevronDown, HeartPulse, KeyRound, Smartphone, SquareTerminal, TriangleAlert, Watch, Webhook, Workflow, type LucideIcon } from "lucide-react";
+import { Activity, Ban, ChevronDown, HeartPulse, KeyRound, Smartphone, SquareTerminal, TriangleAlert, Watch, Webhook, Workflow, type LucideIcon } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { disconnectGoogleAction } from "@/app/actions";
+import { disconnectGoogleAction, disconnectWhoopAction } from "@/app/actions";
 import { Reveal } from "@/components/kit/Reveal";
 import { Button, IconCoin } from "@/components/kit/ui";
 import { formatInr, timeAgo } from "@/lib/format";
@@ -9,6 +9,13 @@ import { formatInr, timeAgo } from "@/lib/format";
 import { CopyButton, KeyField } from "./Copy";
 import { AUTOMATION_NAME, healthAutoExportLink, ingestUrl, istStamp, maskKey, suggestSource, type SourceId } from "./lib";
 import { AnchorButton, CodeRow, N, Steps, Ui } from "./parts";
+
+/** A server-pulled link as the player may see it. Never includes the token. */
+interface LinkInfo {
+  connectedAt: string;
+  lastSyncAt: string | null;
+  lastError: string | null;
+}
 
 interface SourcesProps {
   /** Public origin of this deployment, no trailing slash. */
@@ -22,8 +29,12 @@ interface SourcesProps {
   demo: boolean;
   /** Google Health is configured on the server and there is a database to store the link in. */
   googleReady: boolean;
-  /** The viewer's Google Health link, if they have one. Never includes the token. */
-  connection: { connectedAt: string; lastSyncAt: string | null; lastError: string | null } | null;
+  /** The viewer's Google Health link, if they have one. */
+  googleConnection: LinkInfo | null;
+  /** WHOOP is configured on the server and there is a database to store the link in. */
+  whoopReady: boolean;
+  /** The viewer's WHOOP link, if they have one. */
+  whoopConnection: LinkInfo | null;
   nowMs: number;
   /** A day to use in the script example, YYYY-MM-DD. */
   exampleDay: string;
@@ -70,13 +81,73 @@ function HeadsUp({ children }: { children: ReactNode }) {
   );
 }
 
+/** A link the server pulls from, once made: when, how fresh, what went wrong, and the ways out. */
+function LinkWell({ link, provider, nowMs, reconnect, disconnect }: { link: LinkInfo; provider: string; nowMs: number; reconnect: ReactNode; disconnect: () => Promise<void> }) {
+  return (
+    <div className="well stack p-3 text-text">
+      <dl className="grid grid-cols-2 gap-3">
+        <div className="min-w-0">
+          <dt className="label text-text-2">Connected</dt>
+          <dd className="num num-sm mt-1">{istStamp(link.connectedAt)}</dd>
+        </div>
+        <div className="min-w-0">
+          <dt className="label text-text-2">Last sync</dt>
+          <dd className="num num-sm mt-1">{link.lastSyncAt ? timeAgo(link.lastSyncAt, nowMs) : "Not yet"}</dd>
+        </div>
+      </dl>
+      {link.lastError && (
+        <div className="flex flex-col items-start gap-1.5">
+          <span className="chip face-ko">Last sync failed</span>
+          <p className="caption [overflow-wrap:anywhere]">
+            {provider} said: {link.lastError}
+          </p>
+        </div>
+      )}
+      {link.lastError && reconnect}
+      <div className="flex flex-wrap items-center gap-3 pl-1 pt-1">
+        <form action={disconnect}>
+          <Button type="submit" size="sm">
+            Disconnect
+          </Button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
+/** A link's state at a glance, for the card's summary row. */
+function LinkChip({ link, ready }: { link: LinkInfo | null; ready: boolean }) {
+  if (link) return <span className={`chip ${link.lastError ? "face-ko" : "face-go"}`}>{link.lastError ? "Sync failing" : "Connected"}</span>;
+  return <span className="chip">{ready ? "Not connected" : "Not set up"}</span>;
+}
+
+/**
+ * WHOOP's terms ask for a member's clear yes before their data is shown to anyone else, so the
+ * Connect button sits behind a box to tick. The connect route refuses to start without it.
+ */
+function WhoopConsent({ label }: { label: string }) {
+  return (
+    <form action="/api/whoop/connect" method="get" className="stack">
+      <label className="flex cursor-pointer items-start gap-3 font-extrabold leading-snug">
+        <input type="checkbox" name="consent" value="yes" required className="mt-0.5 h-5 w-5 shrink-0 accent-arcade" />
+        <span>Show my WHOOP step counts on this site (the leaderboard, the race and my profile), where anyone with the site&apos;s address can see them.</span>
+      </label>
+      <div className="pl-1 pt-1">
+        <Button type="submit" tone="arcade" block>
+          {label}
+        </Button>
+      </div>
+    </form>
+  );
+}
+
 /** "Connect your phone": every supported way of getting steps in, and what each one really does. */
-export function Sources({ origin, secret, signedIn, device, demo, googleReady, connection, nowMs, exampleDay }: SourcesProps) {
+export function Sources({ origin, secret, signedIn, device, demo, googleReady, googleConnection, whoopReady, whoopConnection, nowMs, exampleDay }: SourcesProps) {
   const url = ingestUrl(origin);
   const keyShown = secret ? maskKey(secret) : "YOUR_KEY";
   const keyReal = secret ?? "YOUR_KEY";
   const suggested = suggestSource(device);
-  const openId: SourceId | null = connection ? "google" : suggested;
+  const openId: SourceId | null = whoopConnection ? "whoop" : googleConnection ? "google" : suggested;
   const suggestedChip = (id: SourceId) => (suggested === id ? <span className="chip face-frost">Suggested for you</span> : null);
   const whatsAppAutomation = (runs: ReactNode) => (
     <>
@@ -98,7 +169,7 @@ export function Sources({ origin, secret, signedIn, device, demo, googleReady, c
           open={openId === "google"}
           chips={
             <>
-              {connection ? <span className={`chip ${connection.lastError ? "face-ko" : "face-go"}`}>{connection.lastError ? "Sync failing" : "Connected"}</span> : <span className="chip">{googleReady ? "Not connected" : "Not set up"}</span>}
+              <LinkChip link={googleConnection} ready={googleReady} />
               <span className="chip">No key needed</span>
               {suggestedChip("google")}
             </>
@@ -118,37 +189,22 @@ export function Sources({ origin, secret, signedIn, device, demo, googleReady, c
             ]}
           />
 
-          {connection ? (
-            <div className="well stack p-3 text-text">
-              <dl className="grid grid-cols-2 gap-3">
-                <div className="min-w-0">
-                  <dt className="label text-text-2">Connected</dt>
-                  <dd className="num num-sm mt-1">{istStamp(connection.connectedAt)}</dd>
-                </div>
-                <div className="min-w-0">
-                  <dt className="label text-text-2">Last sync</dt>
-                  <dd className="num num-sm mt-1">{connection.lastSyncAt ? timeAgo(connection.lastSyncAt, nowMs) : "Not yet"}</dd>
-                </div>
-              </dl>
-              {connection.lastError && (
-                <div className="flex flex-col items-start gap-1.5">
-                  <span className="chip face-ko">Last sync failed</span>
-                  <p className="caption [overflow-wrap:anywhere]">Google said: {connection.lastError}</p>
-                </div>
-              )}
-              <div className="flex flex-wrap items-center gap-3 pl-1 pt-1">
-                {connection.lastError && googleReady && (
-                  <AnchorButton href="/api/google/connect" tone="arcade" size="sm">
-                    Connect again
-                  </AnchorButton>
-                )}
-                <form action={disconnectGoogleAction}>
-                  <Button type="submit" size="sm">
-                    Disconnect
-                  </Button>
-                </form>
-              </div>
-            </div>
+          {googleConnection ? (
+            <LinkWell
+              link={googleConnection}
+              provider="Google"
+              nowMs={nowMs}
+              disconnect={disconnectGoogleAction}
+              reconnect={
+                googleReady && (
+                  <div className="pl-1">
+                    <AnchorButton href="/api/google/connect" tone="arcade" size="sm">
+                      Connect again
+                    </AnchorButton>
+                  </div>
+                )
+              }
+            />
           ) : googleReady && signedIn ? (
             <div className="pl-1 pt-1">
               <AnchorButton href="/api/google/connect" tone="arcade" block>
@@ -163,6 +219,59 @@ export function Sources({ origin, secret, signedIn, device, demo, googleReady, c
 
           <p className="caption">
             Open the Google Health app once a day so it uploads. The server re-reads your account whenever somebody opens this site (at most every <N>45</N> minutes) and twice a night, so opening the site is how you fetch your latest count.
+          </p>
+        </SourceCard>
+      ),
+    },
+    {
+      id: "whoop",
+      card: (
+        <SourceCard
+          icon={Activity}
+          name="WHOOP"
+          who="The band's own step count, read from your WHOOP account"
+          open={openId === "whoop"}
+          chips={
+            <>
+              <LinkChip link={whoopConnection} ready={whoopReady} />
+              <span className="chip">No key needed</span>
+              {suggestedChip("whoop")}
+            </>
+          }
+        >
+          <p>The server reads your step count from WHOOP. Nothing runs on your phone and there is no key to copy.</p>
+          <Steps
+            items={[
+              <>Wear the band and let the WHOOP app sync it as usual.</>,
+              <>Tick the box below to agree that your WHOOP steps are shown on this site.</>,
+              <>
+                Tap <Ui>Connect WHOOP</Ui>, sign in to WHOOP and allow access to your cycles.
+              </>,
+              <>Turn off any other step automation on your phone, such as Health Auto Export. Two sources would fight over the same day.</>,
+            ]}
+          />
+
+          {whoopConnection ? (
+            <LinkWell
+              link={whoopConnection}
+              provider="WHOOP"
+              nowMs={nowMs}
+              disconnect={disconnectWhoopAction}
+              reconnect={whoopReady && <WhoopConsent label="Connect again" />}
+            />
+          ) : whoopReady && signedIn ? (
+            <WhoopConsent label="Connect WHOOP" />
+          ) : (
+            <p className="well p-3 font-extrabold leading-snug text-text">
+              {!whoopReady ? "The organiser has not set this up yet. Until then, use another path or type your steps in." : "Open your personal join link first. The Connect button appears here once this browser knows who you are."}
+            </p>
+          )}
+
+          <p className="caption">
+            WHOOP counts steps from falling asleep to falling asleep, not midnight to midnight. A day here is the day in the WHOOP app, so steps after midnight but before bed count for the day before.
+          </p>
+          <p className="caption">
+            The server re-reads your account whenever somebody opens this site (at most every <N>45</N> minutes) and twice a night. Disconnecting also withdraws the site&apos;s access on WHOOP&apos;s side.
           </p>
         </SourceCard>
       ),
@@ -374,7 +483,7 @@ export function Sources({ origin, secret, signedIn, device, demo, googleReady, c
         </Reveal>
       ))}
 
-      <Reveal index={7}>
+      <Reveal index={cards.length + 1}>
         <div className="plate plate-sm flex items-start gap-3 p-3">
           <IconCoin icon={Ban} tone="card" size={32} />
           <p className="min-w-0 flex-1 leading-snug">

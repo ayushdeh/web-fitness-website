@@ -21,3 +21,5 @@ process.env.DATABASE_URL = "postgres://in-process";
 process.env.ADMIN_SECRET = "test-secret-not-for-production";
 process.env.GOOGLE_CLIENT_ID = "test-client";
 process.env.GOOGLE_CLIENT_SECRET = "test-client-secret";
+process.env.WHOOP_CLIENT_ID = "test-whoop-client";
+process.env.WHOOP_CLIENT_SECRET = "test-whoop-secret";

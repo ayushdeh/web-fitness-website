@@ -25,6 +25,8 @@ export const KEY_COOKIE = "wa_key";
 export const DEMO_DAY_COOKIE = "wa_demo_day";
 /** One Google consent round trip; see the google routes. */
 export const OAUTH_COOKIE = "wa_oauth";
+/** One WHOOP consent round trip; see the whoop routes. */
+export const WHOOP_OAUTH_COOKIE = "wa_whoop_oauth";
 
 /** Tag carried by sample-mode sessions, where there are no keys. */
 export const SAMPLE_TAG = "sample";

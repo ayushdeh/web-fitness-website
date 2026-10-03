@@ -21,10 +21,11 @@ import { viewerKey } from "@/lib/session";
 import { siteOrigin } from "@/lib/site";
 import { booksClosed, getConnection, hasDatabase, listChanges, type Connection, type StepChange } from "@/lib/store";
 import type { WorkoutType } from "@/lib/types";
+import { whoopConfigured } from "@/lib/whoop";
 
 export const metadata: Metadata = {
   title: "Log steps",
-  description: "Log your steps, add a workout and connect your phone.",
+  description: "Log your steps, add a workout and connect your phone or band.",
 };
 
 /** How many past days the workout form offers, counting today. */
@@ -47,15 +48,23 @@ export default async function SyncPage(props: PageProps<"/sync">) {
   // The key cookie only means something for the player it was issued to.
   const secret = me ? storedKey : null;
 
-  let connection: Connection | null = null;
+  let google: Connection | null = null;
+  let whoop: Connection | null = null;
   let changes: StepChange[] = [];
   let ledgerState: "ready" | "sample" | "error" = database ? "ready" : "sample";
   if (database) {
-    const [link, ledger] = await Promise.allSettled([me ? getConnection(me.participant.id, "google-health") : Promise.resolve(null), listChanges(60)]);
-    if (link.status === "fulfilled") connection = link.value;
+    const [googleLink, whoopLink, ledger] = await Promise.allSettled([
+      me ? getConnection(me.participant.id, "google-health") : Promise.resolve(null),
+      me ? getConnection(me.participant.id, "whoop") : Promise.resolve(null),
+      listChanges(60),
+    ]);
+    if (googleLink.status === "fulfilled") google = googleLink.value;
+    if (whoopLink.status === "fulfilled") whoop = whoopLink.value;
     if (ledger.status === "fulfilled") changes = ledger.value;
     else ledgerState = "error";
   }
+  // Only what the player may see about a link: never the token.
+  const linkInfo = (link: Connection | null) => (link ? { connectedAt: link.connectedAt, lastSyncAt: link.lastSyncAt, lastError: link.lastError } : null);
 
   // The days a player may still write: today back to the oldest open day (the lock window, or the
   // whole season so far during the set-up grace period). The same rule writeDays enforces in lib/store.ts.
@@ -118,7 +127,7 @@ export default async function SyncPage(props: PageProps<"/sync">) {
             <p className="caption max-w-[40ch]">Log your steps, add a workout, connect your phone.</p>
           </header>
 
-          <Notices join={first(query.join)} google={first(query.google)} viewerName={me?.participant.name ?? null} />
+          <Notices join={first(query.join)} google={first(query.google)} whoop={first(query.whoop)} viewerName={me?.participant.name ?? null} />
 
           <div className="grid gap-[var(--card-gap)] lg:grid-cols-12 lg:items-start lg:gap-6">
             <div className="stack min-w-0 lg:col-span-7">
@@ -171,7 +180,9 @@ export default async function SyncPage(props: PageProps<"/sync">) {
                 device={me?.participant.device ?? ""}
                 demo={league.demo}
                 googleReady={database && googleConfigured()}
-                connection={connection ? { connectedAt: connection.connectedAt, lastSyncAt: connection.lastSyncAt, lastError: connection.lastError } : null}
+                googleConnection={linkInfo(google)}
+                whoopReady={database && whoopConfigured()}
+                whoopConnection={linkInfo(whoop)}
                 nowMs={league.nowMs}
                 exampleDay={exampleDay}
               />

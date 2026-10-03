@@ -95,6 +95,7 @@ export const SOURCE_LABEL: Record<Source, string> = {
   "apple-health": "Apple Health",
   "health-connect": "Health Connect",
   "google-health": "Google Health",
+  whoop: "WHOOP",
   garmin: "Garmin",
   manual: "Manual",
   admin: "Organiser",

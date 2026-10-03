@@ -6,6 +6,8 @@ export type Source =
   | "health-connect"
   /** Pulled by the server from the Google Health API (Fitbit, Pixel Watch, phone tracking). */
   | "google-health"
+  /** Pulled by the server from the WHOOP API (the band's own step count). */
+  | "whoop"
   /** A personal script posting Garmin Connect totals. */
   | "garmin"
   /** Typed in by the participant. */

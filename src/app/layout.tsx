@@ -10,6 +10,7 @@ import { BrandBar, Footer, Scorebug } from "@/components/shell/Shell";
 import { demoDay, getSeason, getViewerId } from "@/lib/data";
 import { googleConfigured, syncAllGoogle } from "@/lib/google-health";
 import { hasDatabase } from "@/lib/store";
+import { syncAllWhoop, whoopConfigured } from "@/lib/whoop";
 
 import "./globals.css";
 
@@ -41,10 +42,13 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: LayoutProps<"/">) {
   const [season, viewerId, preview, jar] = await Promise.all([getSeason(), getViewerId(), demoDay(), cookies()]);
 
-  // Vercel's free cron runs once a day, so page views top it up: once the response
-  // is sent, re-pull any Google Health connection that has not synced for 45 minutes.
+  // Vercel's free cron runs once a day, so page views top it up: once the response is
+  // sent, re-pull any Google Health or WHOOP connection that has not synced for 45 minutes.
   if (hasDatabase() && googleConfigured()) {
     after(() => syncAllGoogle({ staleMinutes: 45 }).then(() => undefined, () => undefined));
+  }
+  if (hasDatabase() && whoopConfigured()) {
+    after(() => syncAllWhoop({ staleMinutes: 45 }).then(() => undefined, () => undefined));
   }
   const stored = jar.get("wa_theme")?.value;
   const theme = stored === "day" || stored === "night" ? stored : "auto";

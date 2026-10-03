@@ -9,7 +9,7 @@ import { COMPETITION } from "@/lib/config";
 import { formatDay, formatDayLong, istClock } from "@/lib/dates";
 import { formatInr, formatMinutes, formatSteps, timeAgo } from "@/lib/format";
 import { WORKOUT_LABEL, type Season } from "@/lib/game";
-import type { StepChange } from "@/lib/store";
+import type { Provider, StepChange } from "@/lib/store";
 import type { DayEntry, Participant } from "@/lib/types";
 
 import { AddPlayerForm, CorrectDayForm, PlayerActions, SyncNowForm, VerifyDaysForm, VerifyFlagForm } from "./forms";
@@ -27,9 +27,10 @@ export interface SuspectHour {
   origin: string | null;
 }
 
-/** A Google Health connection, without its token. */
+/** A Google Health or WHOOP connection, without its token. */
 export interface ConnectionView {
   participantId: string;
+  provider: Provider;
   connectedAt: string;
   lastSyncAt: string | null;
   lastError: string | null;
@@ -150,7 +151,11 @@ export function Console({ season, entries, changes, suspects, connections, setup
     .sort((a, b) => Number(a.verified) - Number(b.verified) || b.day.localeCompare(a.day));
   const openFlags = flags.filter((flag) => !flag.verified).length;
 
-  const linked = connections ? new Set(connections.map((c) => c.participantId)) : null;
+  // Each player's linked accounts, by name.
+  const linked = connections
+    ? connections.reduce((map, c) => map.set(c.participantId, [...(map.get(c.participantId) ?? []), SOURCE_LABEL[c.provider]]), new Map<string, string[]>())
+    : null;
+  const pulling = setup.google || setup.whoop;
   const lastDay = league.days[league.days.length - 1] ?? COMPETITION.startDate;
 
   return (
@@ -187,7 +192,7 @@ export function Console({ season, entries, changes, suspects, connections, setup
                     <span className="text-right">Total steps</span>
                     <span>Device</span>
                     <span>Last sync</span>
-                    <span>Google</span>
+                    <span>Linked</span>
                   </div>
                   <ul>
                     {players.map((p) => {
@@ -217,18 +222,18 @@ export function Console({ season, entries, changes, suspects, connections, setup
                                 <CellLabel>Last sync</CellLabel>
                                 {nums(timeAgo(p.lastSyncAt, league.nowMs))}
                               </span>
-                              <span className="caption flex items-center">
-                                <CellLabel>Google</CellLabel>
-                                {linked === null ? (
-                                  "Unknown"
-                                ) : linked.has(id) ? (
-                                  <span className="chip face-go">
-                                    <Check size={11} strokeWidth={3.5} aria-hidden="true" />
-                                    Linked
-                                  </span>
-                                ) : (
-                                  "Not linked"
-                                )}
+                              <span className="caption flex flex-wrap items-center gap-1">
+                                <CellLabel>Linked</CellLabel>
+                                {linked === null
+                                  ? "Unknown"
+                                  : linked.has(id)
+                                    ? linked.get(id)!.map((name) => (
+                                        <span key={name} className="chip face-go">
+                                          <Check size={11} strokeWidth={3.5} aria-hidden="true" />
+                                          {name}
+                                        </span>
+                                      ))
+                                    : "Not linked"}
                               </span>
                             </div>
                           </div>
@@ -347,22 +352,25 @@ export function Console({ season, entries, changes, suspects, connections, setup
         </div>
       </section>
 
-      {/* ── Google Health ── */}
+      {/* ── linked accounts: Google Health and WHOOP ── */}
       <section className="section">
         <div className="wrap">
-          <SectionTitle title="Google Health" sub="Steps the server pulls by itself for Fitbit, Pixel Watch and Google Health users." tone="go" />
+          <SectionTitle title="Linked accounts" sub="Steps the server pulls by itself: Google Health for Fitbit, Pixel Watch and Android, and WHOOP for WHOOP bands." tone="go" />
           <div className="grid grid-cols-1 gap-[var(--card-gap)] lg:grid-cols-12 lg:items-start">
             <Panel title="Connections" sub="Players connect their own account from the Log page." className="lg:col-span-8">
               {connections === null ? (
                 <LoadError what="the connections" />
               ) : connections.length === 0 ? (
-                <Empty>{setup.google ? "Nobody has connected Google Health yet." : "Google Health is not configured, so there is nothing to connect."}</Empty>
+                <Empty>{pulling ? "Nobody has linked an account yet." : "Neither Google Health nor WHOOP is configured, so there is nothing to connect."}</Empty>
               ) : (
                 <ul className="well overflow-hidden">
                   {connections.map((connection) => (
-                    <li key={connection.participantId} className="border-b-2 border-line px-3 py-2.5 last:border-b-0">
+                    <li key={`${connection.provider}:${connection.participantId}`} className="border-b-2 border-line px-3 py-2.5 last:border-b-0">
                       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
-                        <Who participant={people.get(connection.participantId)} id={connection.participantId} />
+                        <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                          <Who participant={people.get(connection.participantId)} id={connection.participantId} />
+                          <span className="chip">{SOURCE_LABEL[connection.provider]}</span>
+                        </span>
                         {connection.lastError ? (
                           <span className="chip face-ko">
                             <X size={11} strokeWidth={3.5} aria-hidden="true" />
@@ -388,10 +396,10 @@ export function Console({ season, entries, changes, suspects, connections, setup
             </Panel>
             <Panel
               title="Sync now"
-              sub={setup.google ? "Re-reads every connection from the start of the season. The nightly job does the last week by itself." : "Needs the Google Health keys from the setup list. Nothing to pull until they are set."}
+              sub={pulling ? "Re-reads every linked account from the start of the season. The nightly job does the last week by itself." : "Needs the Google Health or WHOOP keys from the setup list. Nothing to pull until they are set."}
               className="lg:col-span-4"
             >
-              <SyncNowForm disabled={!setup.google} />
+              <SyncNowForm disabled={!pulling} />
             </Panel>
           </div>
         </div>

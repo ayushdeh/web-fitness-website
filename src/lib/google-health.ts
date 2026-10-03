@@ -65,7 +65,8 @@ async function tokenRequest(body: Record<string, string>): Promise<{ access_toke
 export async function connectGoogle(participantId: string, code: string, redirectUri: string): Promise<void> {
   const tokens = await tokenRequest({ grant_type: "authorization_code", code, redirect_uri: redirectUri });
   if (!tokens.refresh_token) throw new Error("Google did not return a refresh token. Remove the app at myaccount.google.com/permissions and connect again.");
-  await saveConnection(participantId, "google-health", seal(tokens.refresh_token));
+  // Claimed, so a page view does not start a second sync while the callback runs the first.
+  await saveConnection(participantId, "google-health", seal(tokens.refresh_token), { claim: true });
 }
 
 type CivilDate = { year: number; month: number; day: number };

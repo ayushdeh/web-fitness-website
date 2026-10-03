@@ -104,6 +104,7 @@ export function ensureSchema(): Promise<void> {
             primary key (participant_id, provider)
           )`,
         q`alter table connections add column if not exists sync_started_at timestamptz`,
+        q`alter table connections add column if not exists consented_at timestamptz`,
       ])
       .then(() => undefined)
       .catch((error) => {
@@ -322,7 +323,17 @@ export async function writeDays(
   inputs: DayInput[],
   source: Source,
   actor: Actor,
-  options: { nowMs?: number; verified?: boolean; note?: string } = {},
+  options: {
+    nowMs?: number;
+    verified?: boolean;
+    note?: string;
+    /**
+     * The numbers come from the device maker's own servers (not a phone the player controls), which may
+     * revise a finished day. Such a source may lower a day it wrote itself; a phone may not. Nobody's
+     * sync lowers a number another source wrote, so two linked sources cannot see-saw in the ledger.
+     */
+    authoritative?: boolean;
+  } = {},
 ): Promise<WriteResult> {
   await ensureSchema();
   const q = sql();
@@ -340,10 +351,10 @@ export async function writeDays(
     return result;
   }
 
-  const existing = new Map<string, { steps: number; verified: boolean }>();
+  const existing = new Map<string, { steps: number; verified: boolean; source: string }>();
   if (byDay.size) {
-    const rows = (await q`select day, steps, verified from day_entries where participant_id = ${participantId} and day = any(${[...byDay.keys()]})`) as Row[];
-    for (const row of rows) existing.set(String(row.day), { steps: Number(row.steps), verified: Boolean(row.verified) });
+    const rows = (await q`select day, steps, verified, source from day_entries where participant_id = ${participantId} and day = any(${[...byDay.keys()]})`) as Row[];
+    for (const row of rows) existing.set(String(row.day), { steps: Number(row.steps), verified: Boolean(row.verified), source: String(row.source) });
   }
 
   const statements = [];
@@ -379,7 +390,8 @@ export async function writeDays(
       }
       // A phone may add to a finished day (a watch uploading late) but never take steps away from it:
       // a lower number is usually a partial window, not a correction. Real corrections go through the organiser.
-      if (actor === "sync" && input.day < today && before && steps < before.steps) {
+      const revisesItself = options.authoritative && before?.source === source;
+      if (actor === "sync" && !revisesItself && input.day < today && before && steps < before.steps) {
         result.skipped.push({ day: input.day, reason: "lower" });
         continue;
       }
@@ -561,7 +573,7 @@ export async function setVerified(participantId: string, days: string[], verifie
 
 /* ─────────────────────────── connections ─────────────────────────── */
 
-export type Provider = "google-health";
+export type Provider = "google-health" | "whoop";
 
 export interface Connection {
   participantId: string;
@@ -571,6 +583,8 @@ export interface Connection {
   connectedAt: string;
   lastSyncAt: string | null;
   lastError: string | null;
+  /** When the player agreed that their numbers may be shown to the group, where the provider asks for that. */
+  consentedAt: string | null;
 }
 
 function toConnection(row: Row): Connection {
@@ -581,16 +595,66 @@ function toConnection(row: Row): Connection {
     connectedAt: iso(row.connected_at),
     lastSyncAt: row.last_sync_at === null ? null : iso(row.last_sync_at),
     lastError: row.last_error === null ? null : String(row.last_error),
+    consentedAt: row.consented_at === null || row.consented_at === undefined ? null : iso(row.consented_at),
   };
 }
 
-export async function saveConnection(participantId: string, provider: Provider, sealedRefreshToken: string): Promise<void> {
+/**
+ * Stores a new connection (or replaces one). `claim` marks it as being synced right now, so a page view
+ * cannot start a second sync of it while the caller runs the first one. `consented` records the time
+ * the player agreed to share.
+ */
+export async function saveConnection(
+  participantId: string,
+  provider: Provider,
+  sealedRefreshToken: string,
+  options: { claim?: boolean; consented?: boolean } = {},
+): Promise<void> {
   await ensureSchema();
+  const claim = options.claim ?? false;
+  const consented = options.consented ?? false;
   await sql()`
-    insert into connections (participant_id, provider, refresh_token)
-    values (${participantId}, ${provider}, ${sealedRefreshToken})
+    insert into connections (participant_id, provider, refresh_token, sync_started_at, consented_at)
+    values (
+      ${participantId}, ${provider}, ${sealedRefreshToken},
+      case when ${claim}::boolean then now() end, case when ${consented}::boolean then now() end
+    )
     on conflict (participant_id, provider) do update set
-      refresh_token = excluded.refresh_token, connected_at = now(), last_error = null`;
+      refresh_token = excluded.refresh_token, connected_at = now(), last_error = null, last_sync_at = null,
+      sync_started_at = excluded.sync_started_at, consented_at = excluded.consented_at`;
+}
+
+/**
+ * Swaps in a new refresh token, for providers that issue a new one on every use. Only replaces the token
+ * it was refreshed from: if the player reconnected meanwhile, their new connection is kept. Returns
+ * whether the swap happened.
+ */
+export async function rotateRefreshToken(participantId: string, provider: Provider, previousSealed: string, nextSealed: string): Promise<boolean> {
+  await ensureSchema();
+  const rows = (await sql()`
+    update connections set refresh_token = ${nextSealed}
+    where participant_id = ${participantId} and provider = ${provider} and refresh_token = ${previousSealed}
+    returning participant_id`) as Row[];
+  return rows.length > 0;
+}
+
+/**
+ * Claims one connection for a sync, unless another sync of it is running (claimed within `holdSeconds`
+ * and not finished since). Returns the connection, or null when it is busy or gone. Providers whose
+ * refresh tokens rotate need this: two refreshes at once make the second fail.
+ */
+export async function claimConnection(participantId: string, provider: Provider, holdSeconds = 300): Promise<Connection | null> {
+  await ensureSchema();
+  const rows = (await sql()`
+    update connections set sync_started_at = now()
+    where participant_id = ${participantId} and provider = ${provider}
+      and (
+        sync_started_at is null
+        or sync_started_at < now() - make_interval(secs => ${holdSeconds})
+        or (last_sync_at is not null and last_sync_at >= sync_started_at)
+      )
+    returning *`) as Row[];
+  return rows[0] ? toConnection(rows[0]) : null;
 }
 
 /**
