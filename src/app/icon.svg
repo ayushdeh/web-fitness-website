@@ -1,5 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" stroke-linecap="round" stroke-linejoin="round">
-  <circle cx="32" cy="32" r="27" fill="#ffd23f" stroke="#17132a" stroke-width="5"/>
-  <circle cx="32" cy="32" r="20" fill="none" stroke="#e0a800" stroke-width="2.5" stroke-dasharray="2 4"/>
-  <path d="M23 20h18M23 27h18M23 20h5c8 0 8 14 0 14h-5M23 34l12 13" fill="none" stroke="#17132a" stroke-width="4.5"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Two footprints on a "go" green sticker tile. The prints are the same shape as the Log tab's icon. -->
+  <rect x="3" y="3" width="58" height="58" rx="16" fill="#2ed47a" stroke="#17132a" stroke-width="4.5"/>
+  <g transform="translate(8.5 8) scale(1.95)" fill="#17132a" stroke="#17132a" stroke-width="1.1" stroke-linejoin="round">
+    <path d="M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0Z"/>
+    <path d="M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0Z"/>
+  </g>
+  <!-- The gap between sole and heel. -->
+  <g transform="translate(8.5 8) scale(1.95)" stroke="#2ed47a" stroke-width="1.35" stroke-linecap="round">
+    <path d="M2.6 13h6.6"/>
+    <path d="M14.8 17h6.6"/>
+  </g>
 </svg>
