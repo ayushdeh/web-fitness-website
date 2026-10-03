@@ -56,7 +56,7 @@ export function DisplaySettings({ initialTheme }: { initialTheme: Theme }) {
           { id: "night", label: "Night" },
         ]}
       />
-      <button type="button" className="chip !min-h-9 !px-3" data-selected={chill} aria-pressed={chill} onClick={toggleChill}>
+      <button type="button" className="chip !min-h-11 !px-3.5" data-selected={chill} aria-pressed={chill} onClick={toggleChill}>
         Chill mode {chill ? "on" : "off"}
       </button>
     </div>

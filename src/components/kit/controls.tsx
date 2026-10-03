@@ -5,6 +5,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { useEffect, useId, useRef, type ReactNode } from "react";
 
 import { spring } from "./motion";
+import { numerals } from "./numerals";
 
 /* Interactive primitives: the segmented control and the sheet. Client components. */
 
@@ -31,17 +32,19 @@ export function Segmented<T extends string>({ options, value, onChange, label, c
             role="tab"
             aria-selected={active}
             onClick={() => onChange(option.id)}
-            className={`relative min-h-9 flex-1 rounded-[9px] px-3 py-1 text-center ${active ? "text-paper" : "text-text"}`}
+            className={`relative min-h-11 flex-1 rounded-[9px] px-3 py-1 text-center ${active ? "text-paper" : "text-text"}`}
           >
             {active && <motion.span layoutId={`thumb-${group}`} className="absolute inset-0 rounded-[9px] border-2 border-edge bg-arcade" transition={spring.snappy} />}
-            <span className="label relative block whitespace-nowrap">{option.label}</span>
-            {option.sub && <span className="relative block whitespace-nowrap text-[10px] font-bold leading-tight opacity-80">{option.sub}</span>}
+            <span className="label relative block whitespace-nowrap">{numerals(option.label)}</span>
+            {option.sub && <span className="relative block whitespace-nowrap text-[10px] font-bold leading-tight opacity-80">{numerals(option.sub)}</span>}
           </button>
         );
       })}
     </div>
   );
 }
+
+const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 interface SheetProps {
   open: boolean;
@@ -60,6 +63,22 @@ export function Sheet({ open, onClose, title, children }: SheetProps) {
     panel.current?.focus();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
+      if (event.key !== "Tab" || !panel.current) return;
+      // Keep Tab inside the sheet: the page behind the scrim is not reachable while it is open.
+      const stops = [...panel.current.querySelectorAll<HTMLElement>(FOCUSABLE)].filter((el) => el.getClientRects().length > 0);
+      const first = stops[0];
+      const last = stops[stops.length - 1];
+      const at = document.activeElement;
+      const outside = !at || !panel.current.contains(at) || at === panel.current;
+      if (!first || !last) {
+        event.preventDefault();
+      } else if (event.shiftKey && (outside || at === first)) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && ((outside && at !== panel.current) || at === last)) {
+        event.preventDefault();
+        first.focus();
+      }
     };
     document.addEventListener("keydown", onKey);
     const overflow = document.body.style.overflow;

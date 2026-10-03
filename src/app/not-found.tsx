@@ -18,7 +18,8 @@ export default async function NotFound() {
           <h1 className="display title-xl">Game over</h1>
           <p className="mx-auto mt-3 max-w-[28ch] text-[17px] font-extrabold leading-snug">This page does not exist. Continue?</p>
         </div>
-        <Button tone="coin" href="/">
+        {/* Not the coin button: jackpot yellow is for money. */}
+        <Button tone="arcade" href="/">
           Back to high scores
         </Button>
         <p className="caption">

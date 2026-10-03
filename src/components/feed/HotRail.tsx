@@ -138,7 +138,7 @@ export function HotRail({ season, viewerId, className }: HotRailProps) {
                   <StickerAvatar key={p.participant.id} participant={p.participant} size={26} freshness={freshnessOf(p, true)} />
                 ))}
                 {missing.length > 5 && (
-                  <span className="chip">
+                  <span className="chip num">
                     +{missing.length - 5}
                     <span className="sr-only"> more</span>
                   </span>

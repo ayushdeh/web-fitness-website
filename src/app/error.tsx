@@ -13,7 +13,7 @@ export default function PageError({ retry }: { error: Error & { digest?: string 
           <h1 className="display title-xl">Tilt</h1>
           <p className="mx-auto mt-3 max-w-[32ch] text-[17px] font-extrabold leading-snug">This page did not load. Your steps are safe: nothing is lost.</p>
         </div>
-        <Button tone="coin" onClick={() => retry()}>
+        <Button tone="arcade" onClick={() => retry()}>
           Try again
         </Button>
         <p className="caption">If it keeps happening, check your signal, then tell the organiser.</p>

@@ -68,7 +68,9 @@ function Cluster({ people, crown = false }: { people: PlayerStats[]; crown?: boo
       {shown.map((p, i) => (
         <StickerAvatar key={p.participant.id} participant={p.participant} size={size} crown={crown} className={i ? "-ml-2" : ""} />
       ))}
-      {people.length > shown.length && <span className="chip ml-1">and {people.length - shown.length} more</span>}
+      {people.length > shown.length && <span className="chip ml-1">
+          and <N>{people.length - shown.length}</N> more
+        </span>}
     </span>
   );
 }

@@ -116,7 +116,7 @@ export function JackpotMarquee({ season, viewerId, introSeen }: JackpotMarqueePr
               <SpeechBubble side="left" className="!absolute bottom-[calc(100%+14px)] left-14 w-max !max-w-[250px] !text-[15px] max-lg:!hidden xl:left-4">
                 {bubble.text}
               </SpeechBubble>
-              <Paisa mood={bubble.mood} act={season.act} size={96} className="h-auto w-[clamp(76px,12svh,96px)] lg:w-40 xl:w-[200px]" />
+              <Paisa animated mood={bubble.mood} act={season.act} size={96} className="h-auto w-[clamp(76px,12svh,96px)] lg:w-40 xl:w-[200px]" />
             </div>
             <Podium players={podium} />
           </div>

@@ -3,6 +3,7 @@ import { Medal } from "lucide-react";
 import { Paisa } from "@/components/kit/Paisa";
 import { StickerAvatar } from "@/components/kit/StickerAvatar";
 import { ForFun } from "@/components/kit/ui";
+import { numerals } from "@/components/kit/numerals";
 import { diffDays, formatDay } from "@/lib/dates";
 import { ordinal, plural } from "@/lib/format";
 import { currentCup, type CupRow, type CupRule, type Season } from "@/lib/game";
@@ -51,7 +52,7 @@ function buildEntries(season: Season, rows: CupRow[], relay: boolean): Entry[] {
 }
 
 function MedalChip({ medal, place }: { medal: CupRow["medal"]; place: number }) {
-  if (!medal) return <span className="chip">{ordinal(place)} place</span>;
+  if (!medal) return <span className="chip">{numerals(`${ordinal(place)} place`)}</span>;
   const { label, face } = MEDAL[medal];
   return (
     <span className={`chip ${face}`}>
@@ -123,10 +124,8 @@ export function WeekCupCard({ season, viewerId }: { season: Season; viewerId: st
         <h3 className="display title">{cup.name}</h3>
         <p className="mt-2 font-extrabold leading-snug">{cup.text}</p>
         <div className="mt-2 flex flex-wrap gap-1.5">
-          <span className="chip">{status}</span>
-          <span className="chip">
-            {formatDay(cup.start)} to {formatDay(cup.end)}
-          </span>
+          <span className="chip">{numerals(status)}</span>
+          <span className="chip">{numerals(`${formatDay(cup.start)} to ${formatDay(cup.end)}`)}</span>
         </div>
       </div>
 

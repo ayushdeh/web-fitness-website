@@ -281,7 +281,8 @@ function Row({ row, tab, place, secondary, relation, open, onToggle, calm, model
               <dt className="label !text-[10px] text-text-2">Catch-up pace</dt>
               <dd className="num num-md">
                 {chasing ? (
-                  `+${formatSteps(row.catchUpPerDay)}`
+                  // A lakh or more does not fit the tile on a phone, so it is shortened like the projection beside it.
+                  `+${row.catchUpPerDay >= 100_000 ? compactSteps(row.catchUpPerDay) : formatSteps(row.catchUpPerDay)}`
                 ) : (
                   <>
                     <span aria-hidden="true">—</span>

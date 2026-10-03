@@ -69,7 +69,7 @@ export default async function KitPage() {
           <div className="flex flex-wrap items-end gap-6">
             {(["smug", "hype", "panic", "wink", "sleepy", "ko"] as const).map((mood, i) => (
               <div key={mood} className="flex flex-col items-center gap-1">
-                <Paisa mood={mood} act={((i % 3) + 1) as 1 | 2 | 3} size={84} walking={i === 0} />
+                <Paisa animated mood={mood} act={((i % 3) + 1) as 1 | 2 | 3} size={84} walking={i === 0} />
                 <span className="label">{mood}</span>
               </div>
             ))}

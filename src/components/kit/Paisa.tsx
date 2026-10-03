@@ -8,8 +8,10 @@ interface PaisaProps {
   act?: 1 | 2 | 3;
   /** Rendered width in px; height follows the 120:150 artwork. */
   size?: number;
-  /** Legs cycle as if running. */
+  /** Legs cycle as if running (when `animated`). */
   walking?: boolean;
+  /** Bob, blink and flutter in a loop. Only the hero does this: nothing loops outside it. */
+  animated?: boolean;
   /** Carries the jackpot flag. */
   flag?: boolean;
   /** Face left instead of right. */
@@ -105,7 +107,7 @@ function Face({ mood }: { mood: PaisaMood }) {
  * Paisa: the jackpot with legs. A gold rupee coin in pink trainers who runs
  * just ahead of whoever is leading, dressed for the month.
  */
-export function Paisa({ mood = "smug", act = 1, size = 120, walking = false, flag = false, flip = false, className }: PaisaProps) {
+export function Paisa({ mood = "smug", act = 1, size = 120, walking = false, animated = false, flag = false, flip = false, className }: PaisaProps) {
   // Several Paisas share a page, and one of them may be hidden: each needs its own gradient.
   const cape = `${useId()}cape`;
   return (
@@ -113,7 +115,7 @@ export function Paisa({ mood = "smug", act = 1, size = 120, walking = false, fla
       viewBox="-6 -8 140 160"
       width={size}
       height={(size * 160) / 140}
-      className={`block overflow-visible ${walking ? "paisa-walk" : ""} ${className ?? ""}`}
+      className={`block overflow-visible ${animated ? "paisa-live" : ""} ${walking ? "paisa-walk" : ""} ${className ?? ""}`}
       style={flip ? { scale: "-1 1" } : undefined}
       strokeLinecap="round"
       strokeLinejoin="round"

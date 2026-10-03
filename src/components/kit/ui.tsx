@@ -6,6 +6,7 @@ import type { Tone } from "@/lib/game";
 
 import { MoneyCoin } from "./glyphs";
 import { Icon } from "./Icon";
+import { numerals } from "./numerals";
 
 /* The small building blocks. All of them are server components. */
 
@@ -67,14 +68,14 @@ export function ForFun({ className, flat = false }: { className?: string; flat?:
 export function SectionTitle({ title, sub, tone = "jackpot", tilt = -2, action }: { title: string; sub?: string; tone?: Tone; tilt?: number; action?: ReactNode }) {
   return (
     <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2 lg:mb-6">
-      {/* The title and its action share one row, even on a phone; the subtitle wraps underneath. */}
-      <div className="flex w-full items-center justify-between gap-3 lg:w-auto">
+      {/* The title and its action share one row on a phone; on the narrowest screens a long title sends the action underneath rather than off the edge. */}
+      <div className="flex w-full flex-wrap items-center justify-between gap-x-3 gap-y-2.5 lg:w-auto lg:flex-nowrap">
         <h2 className={`sticker title face-${tone} !px-4 !py-2`} style={{ rotate: `${tilt}deg` }}>
           {title}
         </h2>
         {action && <div className="shrink-0 lg:hidden">{action}</div>}
       </div>
-      {sub && <p className="caption max-w-[40ch] lg:flex-1">{sub}</p>}
+      {sub && <p className="caption max-w-[40ch] lg:flex-1">{numerals(sub)}</p>}
       {action && <div className="hidden shrink-0 lg:block">{action}</div>}
     </div>
   );

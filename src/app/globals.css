@@ -21,7 +21,11 @@
   --color-jackpot-deep: #e0a800;
   --color-pow: #ff5da2;
   --color-arcade: #2f66f0;
+  /* Arcade for text links: 4.7:1 on the custard band, where plain arcade is 4.1:1. */
+  --color-arcade-deep: #2a5ce0;
   --color-grape: #7a5cff;
+  /* Grape behind small paper text (the For Fun stub, grape chips and buttons): 4.7:1. */
+  --color-grape-deep: #6f50f5;
   --color-go: #2ed47a;
   --color-fire: #ff8a1f;
   --color-ko: #ff4b3e;
@@ -355,8 +359,9 @@
     outline-offset: 2px;
   }
 
+  /* Not jackpot: yellow means money. */
   ::selection {
-    background: var(--color-jackpot);
+    background: var(--color-ice);
     color: var(--color-ink);
   }
 
@@ -549,6 +554,12 @@
     border-width: 2px;
     transform: translate(-3px, -3px);
   }
+  /* The small face is 36px tall; the tap target around it is still 44px. */
+  .btn-sm::after {
+    content: "";
+    position: absolute;
+    inset: -4px 0;
+  }
   @media (hover: hover) and (pointer: fine) {
     .btn-sm:hover > .btn-face {
       transform: translate(-4px, -4px);
@@ -569,12 +580,12 @@
   .btn-pow > .btn-face { background: var(--color-pow); color: var(--color-ink); }
   .btn-arcade > .btn-face { background: var(--color-arcade); color: var(--color-paper); }
   .btn-go > .btn-face { background: var(--color-go); color: var(--color-ink); }
-  .btn-grape > .btn-face { background: var(--color-grape); color: var(--color-paper); }
+  .btn-grape > .btn-face { background: var(--color-grape-deep); color: var(--color-paper); }
   .btn-ko > .btn-face { background: var(--color-ko); color: var(--color-ink); }
 
   /* Text-only action. */
   .link {
-    color: var(--color-arcade);
+    color: var(--color-arcade-deep);
     font-weight: 800;
     text-decoration: underline;
     text-underline-offset: 3px;
@@ -610,7 +621,8 @@
   button.chip,
   a.chip {
     box-shadow: 2px 2px 0 var(--color-plate);
-    transition: transform 120ms var(--ease-quick), box-shadow 120ms var(--ease-quick);
+    /* Only the transform animates; the plate switches off at once. */
+    transition: transform 120ms var(--ease-quick);
   }
   button.chip:active,
   a.chip:active {
@@ -645,7 +657,7 @@
     height: 22px;
     padding: 0 10px;
     border-radius: 4px;
-    background: var(--color-grape);
+    background: var(--color-grape-deep);
     color: var(--color-paper);
     font-size: 11px;
     font-weight: 900;
@@ -747,7 +759,7 @@
   .face-ko { background: var(--color-ko); color: var(--color-ink); }
   .face-snow { background: var(--color-snow); color: var(--color-ink); }
   .face-paper { background: var(--color-paper); color: var(--color-ink); }
-  .face-grape { background: var(--color-grape); color: var(--color-paper); }
+  .face-grape { background: var(--color-grape-deep); color: var(--color-paper); }
   .face-arcade { background: var(--color-arcade); color: var(--color-paper); }
   .face-ink { background: var(--color-ink); color: var(--color-paper); }
   .face-player { background: var(--p); color: var(--p-ink); }
@@ -769,26 +781,26 @@
   }
 }
 
-/* ── Paisa's moving parts ── */
-.paisa-body {
+/* ── Paisa's moving parts. Only a Paisa marked "live" (the hero's) loops; every other one holds still. ── */
+.paisa-live .paisa-body {
   animation: var(--animate-bob);
 }
-.paisa-eyes {
+.paisa-live .paisa-eyes {
   transform-box: fill-box;
   transform-origin: center;
   animation: var(--animate-blink);
 }
-.paisa-walk .paisa-leg-l {
+.paisa-live.paisa-walk .paisa-leg-l {
   transform-box: view-box;
   transform-origin: 48px 104px;
   animation: var(--animate-walk-a);
 }
-.paisa-walk .paisa-leg-r {
+.paisa-live.paisa-walk .paisa-leg-r {
   transform-box: view-box;
   transform-origin: 72px 104px;
   animation: var(--animate-walk-b);
 }
-.paisa-tail {
+.paisa-live .paisa-tail {
   transform-box: fill-box;
   transform-origin: top center;
   animation: var(--animate-flutter);

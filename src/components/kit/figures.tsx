@@ -129,8 +129,8 @@ export function BadgeSticker({ id, earned, progress = 0, size = 72, className }:
 }
 
 export const RARITY_LABEL: Record<Rarity, string> = { common: "Common", rare: "Rare", epic: "Epic", legendary: "Legendary", cursed: "Cursed" };
-/** Chip colour per rarity. Legendary is fire, not gold: jackpot yellow is reserved for money. */
-export const RARITY_TONE: Record<Rarity, "frost" | "go" | "grape" | "fire" | "ink"> = { common: "frost", rare: "go", epic: "grape", legendary: "fire", cursed: "ink" };
+/** Chip colour per rarity. Legendary is fire, not gold (jackpot yellow is money); common is plain, not frost (frost is "you"). */
+export const RARITY_TONE: Record<Rarity, "snow" | "go" | "grape" | "fire" | "ink"> = { common: "snow", rare: "go", epic: "grape", legendary: "fire", cursed: "ink" };
 
 /* ───────────────────────────── BossBlob ───────────────────────────── */
 

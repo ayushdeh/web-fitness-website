@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { BossBlob } from "@/components/kit/figures";
 import { StickerAvatar } from "@/components/kit/StickerAvatar";
 import { ForFun } from "@/components/kit/ui";
+import { numerals } from "@/components/kit/numerals";
 import { formatDay } from "@/lib/dates";
 import { formatSteps, plural } from "@/lib/format";
 import { currentBoss, type Season } from "@/lib/game";
@@ -48,7 +49,7 @@ export function BossCard({ season, viewerId }: { season: Season; viewerId: strin
   if (boss.status === "live") {
     chips = (
       <>
-        <span className="chip">{boss.daysLeft === 0 ? "Ends tonight" : `${plural(daysToGo, "day")} left`}</span>
+        <span className="chip">{boss.daysLeft === 0 ? "Ends tonight" : numerals(`${plural(daysToGo, "day")} left`)}</span>
         {boss.mood === "enraged" ? <span className="chip face-go">Ahead of pace</span> : <span className="chip">Behind pace</span>}
       </>
     );
@@ -61,7 +62,7 @@ export function BossCard({ season, viewerId }: { season: Season; viewerId: strin
     chips = (
       <>
         <span className="chip face-go">Knocked out</span>
-        {boss.koDay && <span className="chip">{formatDay(boss.koDay)}</span>}
+        {boss.koDay && <span className="chip">{numerals(formatDay(boss.koDay))}</span>}
       </>
     );
     line = slayer ? (
@@ -79,10 +80,10 @@ export function BossCard({ season, viewerId }: { season: Season; viewerId: strin
       </>
     );
   } else {
-    chips = <span className="chip">Starts {formatDay(boss.start)}</span>;
+    chips = <span className="chip">{numerals(`Starts ${formatDay(boss.start)}`)}</span>;
     line = (
       <>
-        <B>{formatSteps(boss.hp)}</B> HP to chew through, starting {formatDay(boss.start)}. Stretch.
+        <B>{formatSteps(boss.hp)}</B> HP to chew through, starting {numerals(formatDay(boss.start))}. Stretch.
       </>
     );
   }

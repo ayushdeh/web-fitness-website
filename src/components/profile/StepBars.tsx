@@ -1,7 +1,7 @@
 "use client";
 
 import { motion, useInView } from "motion/react";
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 
 import { heatColor } from "@/components/kit/heat";
 import { spring } from "@/components/kit/motion";
@@ -108,6 +108,16 @@ export function StepBars({ days, started, goal }: StepBarsProps) {
     if (event.pointerType === "mouse") setPicked(index);
   };
 
+  // The chart is one keyboard stop: arrows walk the days, Home and End jump to the ends of the window.
+  const onKey = (event: KeyboardEvent<HTMLDivElement>) => {
+    const from = shownAt !== null ? start + shownAt : Math.min(end, Math.max(start, latest));
+    const to = { ArrowLeft: Math.max(start, from - 1), ArrowRight: Math.min(end, from + 1), Home: start, End: end }[event.key];
+    if (to === undefined) return;
+    event.preventDefault();
+    // The first arrow press lands on the latest day rather than skipping past it.
+    setPicked(shownAt === null && event.key.startsWith("Arrow") ? from : to);
+  };
+
   return (
     <div className="stack !gap-3">
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
@@ -137,7 +147,7 @@ export function StepBars({ days, started, goal }: StepBarsProps) {
         </div>
       </div>
 
-      <p className="caption min-h-[18px]">
+      <p className="caption min-h-[18px]" aria-live="polite">
         {shown ? (
           shown.state === "played" ? (
             <>
@@ -156,10 +166,10 @@ export function StepBars({ days, started, goal }: StepBarsProps) {
           )
         ) : lastMean !== null ? (
           <>
-            7-day average: <N>{formatSteps(lastMean)}</N> a day. Tap a bar for the exact count.
+            7-day average: <N>{formatSteps(lastMean)}</N> a day. Tap a bar, or use the arrow keys, for the exact count.
           </>
         ) : (
-          "The 7-day average starts once a day has closed. Tap a bar for the exact count."
+          "The 7-day average starts once a day has closed. Tap a bar, or use the arrow keys, for the exact count."
         )}
       </p>
 
@@ -171,7 +181,15 @@ export function StepBars({ days, started, goal }: StepBarsProps) {
             </span>
           ))}
         </div>
-        <div ref={frame} className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain [scrollbar-width:thin]">
+        <div
+          ref={frame}
+          tabIndex={0}
+          role="group"
+          aria-label="Daily steps chart. Left and right arrows move between days."
+          onKeyDown={onKey}
+          onBlur={() => setPicked(null)}
+          className="min-w-0 flex-1 overflow-x-auto overscroll-x-contain rounded-md [scrollbar-width:thin]"
+        >
           <svg width={box > 0 ? width : "100%"} height={H} className="block" role="img" aria-label={summary} onPointerLeave={(event) => event.pointerType === "mouse" && setPicked(null)}>
             {/* gridlines and the goal */}
             {ticks.map((tick) => (tick === goal ? null : <line key={tick} x1="0" x2="100%" y1={y(tick)} y2={y(tick)} stroke="var(--color-line)" strokeWidth="1.5" />))}

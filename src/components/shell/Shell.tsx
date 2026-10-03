@@ -3,6 +3,7 @@ import Link from "next/link";
 
 import { Countdown } from "@/components/kit/Countdown";
 import { MoneyCoin, SnowCap } from "@/components/kit/glyphs";
+import { numerals } from "@/components/kit/numerals";
 import { StickerAvatar } from "@/components/kit/StickerAvatar";
 import { Button } from "@/components/kit/ui";
 import { COMPETITION } from "@/lib/config";
@@ -33,11 +34,11 @@ export function BrandBar({ season, viewerId }: { season: Season; viewerId: strin
       <div className="wrap flex h-[52px] items-center justify-between gap-4 lg:h-16">
         <Wordmark />
         <NavPills />
-        <div className="flex items-center gap-2 lg:gap-3">
+        <div className="flex items-center gap-1 lg:gap-3">
           <Button href="/sync" tone="coin" size="sm" className="!hidden lg:!inline-flex">
             Insert coin
           </Button>
-          <Link href="/rules" className="flex h-11 w-9 items-center justify-center lg:hidden" aria-label="Rules">
+          <Link href="/rules" className="flex h-11 w-11 items-center justify-center lg:hidden" aria-label="Rules">
             <span className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-edge bg-card">
               <CircleHelp size={17} strokeWidth={2.5} aria-hidden="true" />
             </span>
@@ -47,7 +48,7 @@ export function BrandBar({ season, viewerId }: { season: Season; viewerId: strin
               <StickerAvatar participant={viewer.participant} size={36} />
             </Link>
           ) : (
-            <Link href="/sync" className="flex h-11 w-9 items-center justify-center" aria-label="Who are you? Sign in with your personal link">
+            <Link href="/sync" className="flex h-11 w-11 items-center justify-center" aria-label="Who are you? Sign in with your personal link">
               <span className="flex h-8 w-8 items-center justify-center rounded-full border-2 border-dashed border-edge bg-card">
                 <UserRound size={17} strokeWidth={2.5} aria-hidden="true" />
               </span>
@@ -84,7 +85,7 @@ export function Scorebug({ season, viewerId }: { season: Season; viewerId: strin
               <div className="num num-md">{league.phase === "finished" ? (league.final ? "Final" : "Buzzer") : `${league.totalDays}d`}</div>
             )}
             <div className={`label whitespace-nowrap !text-[10px] ${season.sprint ? "" : "text-text-2"}`}>
-              {league.phase === "finished" ? (league.final ? "Season over" : "Late syncs open") : `Left · day ${Math.max(1, league.dayNumber)}/${league.totalDays}`}
+              {league.phase === "finished" ? (league.final ? "Season over" : "Late syncs open") : numerals(`Left · day ${Math.max(1, league.dayNumber)}/${league.totalDays}`)}
             </div>
           </div>
         </div>
@@ -93,7 +94,7 @@ export function Scorebug({ season, viewerId }: { season: Season; viewerId: strin
             <>
               <StickerAvatar participant={leader.participant} size={26} />
               <div className="min-w-0 leading-none">
-                <div className="truncate text-[13px] font-black">{leader.participant.id === viewerId ? "#1 You" : leader.participant.name}</div>
+                <div className="truncate text-[13px] font-black">{leader.participant.id === viewerId ? numerals("#1 You") : leader.participant.name}</div>
                 <div className="num num-sm mt-0.5 whitespace-nowrap">+{formatSteps(lead)}</div>
               </div>
             </>
@@ -119,7 +120,7 @@ export function Footer({ season, viewerId, theme, demoDay }: FooterProps) {
     <footer className="section section-band relative mt-[var(--section-pad)] !pb-[calc(var(--section-pad)+var(--tabbar))]">
       <SnowCap />
       <div className="wrap stack !gap-6">
-        <p className="display title-sm max-w-[26ch]">Badges are for bragging. Steps are for the bank.</p>
+        <p className="max-w-[30ch] text-[17px] font-black leading-snug">Badges are for bragging. Steps are for the bank.</p>
 
         {league.demo && (
           <div className="plate pad stack">
@@ -140,23 +141,23 @@ export function Footer({ season, viewerId, theme, demoDay }: FooterProps) {
 
         <div className="flex flex-wrap items-center justify-between gap-4">
           <DisplaySettings initialTheme={theme} />
-          <nav className="flex flex-wrap gap-x-5 gap-y-2" aria-label="More">
-            <Link href="/rules" className="link">
+          <nav className="flex flex-wrap gap-x-5" aria-label="More">
+            <Link href="/rules" className="link inline-flex min-h-11 items-center">
               Rules
             </Link>
-            <Link href="/sync" className="link">
+            <Link href="/sync" className="link inline-flex min-h-11 items-center">
               Log steps
             </Link>
-            <Link href="/sync#ledger" className="link">
+            <Link href="/sync#ledger" className="link inline-flex min-h-11 items-center">
               Edit ledger
             </Link>
-            <Link href="/admin" className="link">
+            <Link href="/admin" className="link inline-flex min-h-11 items-center">
               Organiser
             </Link>
           </nav>
         </div>
         <p className="caption">
-          {COMPETITION.name} {COMPETITION.season} · 1 Oct to 31 Dec · {league.players.length} players × {formatInr(league.buyInInr)} · highest total steps takes the pot.
+          {numerals(`${COMPETITION.name} ${COMPETITION.season} · 1 Oct to 31 Dec · ${league.players.length} players × ${formatInr(league.buyInInr)} · highest total steps takes the pot.`)}
         </p>
       </div>
     </footer>
